@@ -36,7 +36,7 @@ It's three [n8n](https://n8n.io) workflows, a small one that makes the tables, a
 
 Every bug on the page links to the report it came from. Code checks that the sentence it's based on is really in there. The AI may leave words out, but it can't add one, change one or drop a "not".
 
-Before the first prompt was written, a separate list was made of who had reported the eight best-known bugs: 76 reports. 19 of them were used to improve the workflow. The other 57 were used once, for the final score on 1 January 2027. It found **50 of them (88%)**.
+Before the first prompt was written, a separate list was made of who had reported the eight best-known bugs: 76 reports. 19 of them were used to improve the workflow. The other 57 were used once, for the final score on 1 January 2027. It found **50 of them (88%)**. One rule for picking files came from an earlier look at some of those projects, so the real score could be a little lower.
 
 "Fixed" needs proof, like a clear 422 or the same date in the docs and the API. An outage isn't proof. When a test can't run, the page keeps the last result and says what went wrong.
 
