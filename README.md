@@ -60,7 +60,7 @@ You need n8n 3 and three keys: FortyGuard, GitHub and Google Gemini. Plan about 
 
 3. Run **Set up** once. It makes four tables and adds the nine tested bugs.
 4. Run **Collect** until nothing is left to read. 72 projects take 8 runs. With a free Gemini key, one run takes a few minutes.
-5. Run **Join doubles** three times. Each round finds fewer.
+5. Run **Join doubles** three times. One round doesn't find them all.
 6. Make a [secret gist](https://gist.github.com) with one file called `bug-radar.json`. Put the gist's id into **Settings** in the Re-test workflow.
 7. Run **Re-test** once by hand, then publish it. From then on it runs every night.
 8. Open `https://mdraf1.github.io/bug-radar/?list=` with your gist's id behind it.
