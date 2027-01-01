@@ -28,13 +28,13 @@ It's three [n8n](https://n8n.io) workflows, a small one that makes the tables, a
 **Re-test** runs every night at 1:00.
 
 10. Download FortyGuard's docs and cut out the seven pages these bugs are about.
-11. Send up to 12 small requests to the live API and MCP. They cost no credits.
+11. Send up to 12 small requests to the live API and MCP. They're free, except the Quickstart's example on the one day it starts to work.
 12. Compare the answers with one fixed rule per bug: still open, partly fixed, fixed, or couldn't check. There's no AI in this step.
 13. Update the page.
 
 ## Can you trust the list?
 
-Every bug on the page links to the report it came from. Code checks that the sentence it's based on is really in there.
+Every bug on the page links to the report it came from. Code checks that the sentence it's based on is really in there. The AI may leave words out, but it can't add one, change one or drop a "not".
 
 Before the first prompt was written, a separate list was made of who had reported the eight best-known bugs: 76 reports. 19 of them were used to improve the workflow. The other 57 were used once, for the final score on 1 January 2027. It found **50 of them (88%)**.
 
@@ -49,14 +49,14 @@ A person has the last word. Set a bug's status to `Hidden` in the Bugs table and
 You need n8n 3 and three keys: FortyGuard, GitHub and Google Gemini. Plan about 20 minutes.
 
 1. Import the four files from [`workflows`](workflows) into n8n.
-2. Open these steps and add your keys. n8n stores them, so they're never in the files. The steps sit in groups that are closed at first, so expand a group to see them.
+2. Open these steps and add your keys. n8n stores them, so they're never in the files. The steps sit in groups that are closed at first. Click the arrow at the right of a group's title to open it.
 
    | Step | Key | Type in n8n |
    |---|---|---|
    | Ask the API | FortyGuard | Header Auth, with `api-key` in the field **Name** |
    | Ask the MCP | the same FortyGuard key | Bearer Auth |
    | Find projects, List the files, Update the page | GitHub token that may write gists | GitHub API |
-   | Gemini, Gemini stronger model (in Collect and in Join doubles) | Google Gemini | Google Gemini API |
+   | Small Gemini, Strong Gemini (one of them is in Join doubles) | Google Gemini | Google Gemini API |
 
 3. Run **Set up** once. It makes four tables and adds the nine tested bugs.
 4. Run **Collect** until nothing is left to read. 72 projects take 8 runs. With a free Gemini key, one run takes a few minutes.
@@ -73,14 +73,15 @@ Your reports don't have to come from GitHub. Replace steps 1 and 2 with your inb
 
 ## Tests
 
-`npm test` takes the code steps straight out of the workflow files and runs them with made-up input. The 47 tests include nights when nothing answers, when the key has expired, and when every request times out.
+`npm test` takes the code steps straight out of the workflow files and runs them with made-up input. The 56 tests include nights when nothing answers, when the key has expired, and when every request times out.
 
-A second AI agent, on a different model, followed this page in an empty n8n without any keys and tried to break everything it could reach. It found ten bugs, and four of them could have shown a false "Fixed". All ten are repaired, and each one has a test now.
+A second AI agent, on a different model, followed this page in an empty n8n without any keys and tried to break everything it could reach. In two rounds it found 20 problems, and nine of them could have shown a false "Fixed". All 20 are repaired, and each one has a test now.
 
 ## Limits
 
 - Nine bugs have a nightly test. The others are on the page without a result.
 - It can miss a bug, or still list one twice.
+- A report that's gone from GitHub, or a PDF that can't be opened, is skipped. Its name goes into the table **Projects already read**.
 - Step 10 depends on how FortyGuard's docs site is built today. If that changes, the tests that need the docs say they couldn't check.
 - It never scores or ranks the people who wrote the reports.
 

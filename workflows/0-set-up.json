@@ -142,6 +142,10 @@
             {
               "name": "project",
               "type": "string"
+            },
+            {
+              "name": "skipped",
+              "type": "string"
             }
           ]
         },
@@ -190,12 +194,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
+        1264,
         128
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// The bugs that workflow 2 knows how to test. Everything else comes from the reports.\nconst bugs = [\n  ['B01', 'mcp', 'The docs and the live MCP server list a different number of tools', 'The docs say nine tools. The server shows 11 or more, including credit_balance and monitoring.'],\n  ['B02', 'docs', \"The Quickstart's own example is refused\", 'The first example in the docs, a heatmap of Lower Manhattan in New York, returns 400 OUT_OF_COVERAGE.'],\n  ['B03', 'docs', \"It isn't clear whether the heat report wants Fahrenheit or Celsius\", 'The Heat Intelligence page and the MCP report tool mix °F and °C, or read a Celsius value as Fahrenheit, while the other endpoints use Celsius.'],\n  ['B04', 'api', 'Wrong input gives a 500 server error instead of a clear message', 'A bad date format, a missing start time, a range over 31 days or a route over 200 km returns HTTP 500 instead of 400 or 422.'],\n  ['B05', 'docs', 'The docs say data starts in 2019, but the API refuses dates before 2021', 'The documented earliest date is 2019-01-01. The live earliest date is 2021-01-01.'],\n  ['B06', 'account', \"The plan name and the credits don't match what the docs and emails say\", 'The email says Free plan, the account says Premium, and it has 1,000,000 one-time credits while the docs give Premium 5,000,000 a month.'],\n  ['B07', 'api', 'API errors come back in several different formats', \"The error body has a different structure for 400, 401, 404, 422 and 500, so a program can't read errors in one way.\"],\n  ['B08', 'docs', \"There's no OpenAPI file\", 'No machine-readable description of the API: no OpenAPI or Swagger file, no llms.txt.'],\n  ['B09', 'mcp', 'The MCP server answers a missing key with an empty 401', 'Without an Authorization header the response is HTTP 401 with no body, so the user gets no explanation.'],\n];\nreturn bugs.map(([key, area, title, details]) => ({ json: { key, area, title, details } }));"
+        "jsCode": "// The bugs that workflow 3 knows how to test. Everything else comes from the reports.\nconst bugs = [\n  ['B01', 'mcp', 'The docs and the live MCP server list a different number of tools', 'The docs say nine tools. The server shows 11 or more, including credit_balance and monitoring.'],\n  ['B02', 'docs', \"The Quickstart's own example is refused\", 'The first example in the docs, a heatmap of Lower Manhattan in New York, returns 400 OUT_OF_COVERAGE.'],\n  ['B03', 'docs', \"It isn't clear whether the heat report wants Fahrenheit or Celsius\", 'The Heat Intelligence page and the MCP report tool mix °F and °C, or read a Celsius value as Fahrenheit, while the other endpoints use Celsius.'],\n  ['B04', 'api', 'Wrong input gives a 500 server error instead of a clear message', 'A bad date format, a missing start time, a range over 31 days or a route over 200 km returns HTTP 500 instead of 400 or 422.'],\n  ['B05', 'docs', 'The docs say data starts in 2019, but the API refuses dates before 2021', 'The documented earliest date is 2019-01-01. The live earliest date is 2021-01-01.'],\n  ['B06', 'account', \"The plan name and the credits don't match what the docs and emails say\", 'The email says Free plan, the account says Premium, and it has 1,000,000 one-time credits while the docs give Premium 5,000,000 a month.'],\n  ['B07', 'api', 'API errors come back in several different formats', \"The error body has a different structure for 400, 401, 404, 422 and 500, so a program can't read errors in one way.\"],\n  ['B08', 'docs', \"There's no OpenAPI file\", 'No machine-readable description of the API: no OpenAPI or Swagger file, no llms.txt.'],\n  ['B09', 'mcp', 'The MCP server answers a missing key with an empty 401', 'Without an Authorization header the response is HTTP 401 with no body, so the user gets no explanation.'],\n];\nreturn bugs.map(([key, area, title, details]) => ({ json: { key, area, title, details } }));"
       }
     },
     {
@@ -204,7 +208,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1024,
+        1488,
         128
       ],
       "parameters": {
@@ -232,7 +236,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1248,
+        1712,
         128
       ],
       "parameters": {

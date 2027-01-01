@@ -38,6 +38,7 @@ const fixed = {
 const fixedPages = {
   ...pages, 'create-heatmap': '(default earliest date 2021-01-01)', limitations: pages.limitations.replace('2019', '2021'),
   'heat-intelligence': 'Temperature value in degrees Fahrenheit.', 'mcp-troubleshooting': 'The catalog includes 14 tools.',
+  'mcp-tools': 'The registry contains 14 tools. The server returns only tools allowed by the current subscription.',
 };
 
 function night(answers, docs = pages, was = {}) {
@@ -75,18 +76,29 @@ test('one fix out of four counts as partly fixed', () => {
 
 // Each of these once came out as "Fixed".
 const closed = '{"error":"unavailable"}';
+const words = '{"error":"Bad input"}';
 const notProof = [
+  ['B01', "the docs agree with each other, but not with the server", {}, { 'mcp-troubleshooting': 'The catalog includes 14 tools.' }],
+  ['B02', 'an error mentions an older activity', { 'quickstart example': [200, '{"error":true,"code":"OUT_OF_COVERAGE","last_success":{"activity_id":"old-job-123"}}'] }],
+  ['B05', 'the API says which date is unsupported', { 'date in 2020': [400, '{"message":"Unsupported date (2019-01-01). Earliest supported date (2021-01-01)."}'] }],
+  ['B06', 'an outage shows an older balance', { 'mcp balance': [503, '{"error":"unavailable","cached":{"plan_type":"premium","available_credits":5000000}}'] }],
+  ['B07', 'the same field holds a text in one error and a list of fields in another', { 'date in 2020': [400, words], 'no key': [401, '{"error":{"message":"Missing key"}}'], 'unknown activity': [404, words], 'range over 31 days': [422, words], 'wrong date format': [422, words] }],
   ['B02', 'the example gets a 200 with an error in it', { 'quickstart example': [200, '{"error":true,"message":"maintenance"}'] }],
   ['B05', "the docs and the API both name a date, but not the same one", { 'date in 2020': [400, '{"error":true,"message":"is before the earliest supported date (2020-08-01)."}'] }],
   ['B07', 'every request hits the same outage', { 'date in 2020': [429, closed], 'no key': [502, closed], 'unknown activity': [503, closed], 'range over 31 days': [504, closed], 'wrong date format': [429, closed] }],
   ['B08', 'the file answers 503', { 'openapi file': [503, '{"openapi":"unavailable","error":"maintenance"}'] }],
   ['B09', 'the 401 only says no', { 'mcp without a key': [401, '{"error":"unauthorized"}'] }],
 ];
-for (const [key, why, answers] of notProof) {
+for (const [key, why, answers, docs] of notProof) {
   test(`${key} isn't "Fixed" when ${why}`, () => {
-    assert.notEqual(night({ ...open, ...answers }).results[key].status, 'Fixed');
+    assert.notEqual(night({ ...open, ...answers }, { ...pages, ...docs }).results[key].status, 'Fixed');
   });
 }
+
+test('never quotes a sentence that is not on the page', () => {
+  const { status, problem } = night(open, { ...pages, 'heat-intelligence': 'Supply the input in degrees Fahrenheit. Convert any Celsius temperature to Fahrenheit first.' }).results.B03;
+  assert.deepEqual([status, problem], ['Not tested yet', 'The page has changed, but it still names both units.']);
+});
 
 const refused = [401, '{"error":true,"details":{"message":"Invalid or unknown API key."}}'];
 const blank = Object.fromEntries(Object.keys(pages).map(page => [page, '']));
@@ -144,6 +156,17 @@ test('a bug that was listed twice shows once, and each person in it counts once'
   };
   const [{ list }] = run(FILE, 'Build the list', [], { before });
   assert.deepEqual(JSON.parse(list).bugs.map(b => [b.title, b.people.map(p => `${p.person}: ${p.sentence}`)]), [['kept', ['ann: one', 'bob: three', 'cleo: four, in job [id removed]']]]);
+});
+
+test('follows a long trail of joins to the end, and stops in a circle', () => {
+  const keys = Array.from({ length: 15 }, (_, i) => `B${i + 10}`);
+  const before = {
+    'Read the bugs again': [...keys.map((key, i) => item({ key, title: key, sameAs: keys[i - 1] })), item({ key: 'B90', sameAs: 'B91' }), item({ key: 'B91', sameAs: 'B90' })],
+    'Who reported what': ['B24', 'B90'].map(bugKey => item({ bugKey, person: 'ann', project: 'ann/x', link: 'https://github.com/ann', sentence: 's' })),
+    'Projects already read': [item({ project: 'ann/x' })],
+  };
+  const [{ list }] = run(FILE, 'Build the list', [], { before });
+  assert.deepEqual(JSON.parse(list).bugs.map(b => [b.key, b.people.length]), [['B10', 1]]);
 });
 
 test('a bug that someone marked as Hidden never reaches the page, not even as a double', () => {

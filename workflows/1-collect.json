@@ -178,7 +178,7 @@
       "typeVersion": 4.5,
       "position": [
         0,
-        432
+        496
       ],
       "parameters": {
         "url": "=https://api.github.com/repos/{{ $json.full_name }}/git/trees/{{ $json.default_branch }}?recursive=1",
@@ -205,7 +205,7 @@
       "typeVersion": 2,
       "position": [
         224,
-        432
+        496
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -219,7 +219,7 @@
       "typeVersion": 2.4,
       "position": [
         448,
-        432
+        496
       ],
       "parameters": {
         "conditions": {
@@ -286,7 +286,7 @@
       "typeVersion": 3.3,
       "position": [
         1216,
-        432
+        496
       ],
       "parameters": {
         "mode": "append"
@@ -299,7 +299,7 @@
       "typeVersion": 4.5,
       "position": [
         832,
-        528
+        496
       ],
       "parameters": {
         "url": "={{ $json.download }}",
@@ -327,7 +327,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        432
+        496
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -367,7 +367,7 @@
     },
     {
       "id": "5f34953a-7d09-409e-978f-a948177e3aa3",
-      "name": "Gemini",
+      "name": "Small Gemini",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
@@ -403,12 +403,12 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        512,
+        640,
         912
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Keep the proof honest: every bug needs a sentence that really is in that person's report. What we save are the report's own words.\n// 42.50 and 1,000,000 each count as one word, so a changed amount never passes as the same.\nconst wordsOf = text => [...String(text ?? '').matchAll(/\\d+(?:[.,]\\d+)+|[a-z0-9]+/gi)].map(m => ({ word: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length }));\n// The report's words from one spot to another, with the signs that touch them: -5, $79, /v1/status, \"done\".\nconst quote = (text, from, to) => text.slice(Math.max(0, from - 9), from).match(/[^\\sa-z0-9|,;:—]*$/i)[0] + text.slice(from, to) + text.slice(to).match(/^(?: ?%)?[^\\sa-z0-9|,;:([{—–-]*/i)[0];\nconst securityWords = /(account takeover|cross-tenant|(another|other) (user|account|customer|tenant)|\\bBOLA\\b|\\bIDOR\\b|\\bXSS\\b|\\bCSRF\\b|injection|cookie|security header|\\bHSTS\\b|\\bCSP\\b|vulnerab|exploit|session recording|without authori[sz]ation|(key|token|secret|password|credential)s?\\b[^.]{0,30}\\b(in|into) (the |a )?(json |request )?(body|url|query|logs?)\\b|(leak|expos|echo)\\w*[^.]{0,40}(api key|token|secret|password|credential)|(key|token|secret|password|credential)s?\\b[^.]{0,40}(leak|echo|unrestricted|plain ?text|(is|are|was|were) expos))/i;\n// The words of a that appear in b in the same order: how many, and where they start and end in b.\nconst overlap = (a, b) => {\n  let row = new Array(b.length + 1).fill({ hits: 0, from: 0 });\n  for (const word of a) {\n    const next = [row[0]];\n    for (let j = 1; j <= b.length; j++) {\n      const before = row[j - 1];\n      const same = word === b[j - 1] ? { hits: before.hits + 1, from: before.hits ? before.from : j - 1 } : before;\n      next[j] = [row[j], next[j - 1]].reduce((best, x) => (x.hits > best.hits ? x : best), same);\n    }\n    row = next;\n  }\n  const best = row[b.length];\n  return { ...best, to: row.findIndex(x => x.hits === best.hits) - 1 };\n};\n// Finds the copied sentence in the report or, if the AI shortened it, the closest spot with 80% of its words.\nconst findProof = (sentence, report) => {\n  const asked = wordsOf(sentence).map(w => w.word);\n  if (asked.join('').length < 20) return undefined;\n  const at = report.words.findIndex((_, i) => asked.every((word, j) => report.words[i + j]?.word === word));\n  if (at >= 0) return quote(report.text, report.words[at].start, report.words[at + asked.length - 1].end);\n  if (asked.length < 6) return undefined;\n  const size = asked.length * 2 + 10;\n  const lookedFor = new Set(asked);\n  let best = { hits: asked.length * 0.8 };\n  for (let at = 0; at < report.words.length; at += Math.ceil(asked.length / 2)) {\n    const spot = report.words.slice(at, at + size);\n    if (spot.filter(w => lookedFor.has(w.word)).length < best.hits) continue;\n    const found = overlap(asked, spot.map(w => w.word));\n    if (found.hits < best.hits || (found.hits === best.hits && best.text)) continue;\n    best = { hits: found.hits, text: quote(report.text, spot[found.from].start, spot[found.to].end) };\n  }\n  return best.text;\n};\nconst areas = ['docs', 'api', 'mcp', 'dashboard', 'account'];\n// Takes out Markdown's own marks: bold, code, headings, bullets and table lines.\nconst tidy = s => String(s ?? '').replace(/\\*\\*+|`+/g, '').replace(/^\\s*(#+|[*-])\\s|\\|+/gm, ' ').replace(/\\s+/g, ' ').trim().slice(0, 400);\nconst out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const { project, person, link, text } = $('Clean the text').itemMatching(i).json;\n  const report = { text, words: wordsOf(text) };\n  const bugs = item.json.output?.bugs;\n  for (const bug of (Array.isArray(bugs) ? bugs : []).filter(Boolean)) {\n    const proof = findProof(bug.sentence, report);\n    out.push({\n      json: {\n        project,\n        person,\n        link,\n        title: bug.title,\n        what: bug.what ?? '',\n        area: areas.includes(bug.area) ? bug.area : 'docs',\n        sentence: tidy(proof ?? bug.sentence),\n        proven: Boolean(proof),\n        security: bug.security === true || securityWords.test(`${bug.title} ${bug.what} ${bug.sentence} ${proof}`),\n      },\n      pairedItem: { item: i },\n    });\n  }\n}\nreturn out;"
+        "jsCode": "// Keep the proof honest: every bug needs a sentence that really is in that person's report. What we save are the report's own words.\n// 42.50 and 1,000,000 each count as one word, so a changed amount never passes as the same.\nconst wordsOf = text => [...String(text ?? '').matchAll(/\\d+(?:[.,]\\d+)+|[\\p{L}\\p{M}\\p{N}]+/gu)].map(m => ({ word: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length }));\n// The report's words from one spot to another, with the signs that touch them: -5, $79, /v1/status, \"done\".\nconst quote = (text, from, to) => text.slice(Math.max(0, from - 9), from).match(/[^\\s\\p{L}\\p{N}|,;:—]*$/u)[0] + text.slice(from, to) + text.slice(to).match(/^(?: ?%)?[^\\s\\p{L}\\p{N}|,;:([{—–-]*/u)[0];\nconst securityWords = /(account takeover|cross-tenant|(another|other) (user|account|customer|tenant)|\\bBOLA\\b|\\bIDOR\\b|\\bXSS\\b|\\bCSRF\\b|injection|cookie|security header|\\bHSTS\\b|\\bCSP\\b|vulnerab|exploit|session recording|without authori[sz]ation|(key|token|secret|password|credential)s?\\b[^.]{0,30}\\b(in|into) (the |a )?(json |request )?(body|url|query|logs?)\\b|(leak|expos|echo)\\w*[^.]{0,40}(api key|token|secret|password|credential)|(key|token|secret|password|credential)s?\\b[^.]{0,40}(leak|echo|unrestricted|plain ?text|(is|are|was|were) expos))/i;\n// Words that turn a sentence around. The AI may leave out other words, but not these.\nconst turning = new Set(['not', 'no', 'never', 't', 'cannot', 'none', 'nothing', 'nor', 'without', 'unless', 'except']);\n// Finds the copied sentence in the report. The AI may have left words out, but it can't add or change one.\nconst findProof = (sentence, { text, words }) => {\n  const asked = wordsOf(sentence).map(w => w.word);\n  if (asked.join('').length < 20) return undefined;\n  const mayLeaveOut = asked.length < 6 ? 0 : asked.length + 10;\n  let best;\n  words.forEach((first, start) => {\n    if (first.word !== asked[0]) return;\n    let found = 1;\n    let leftOut = 0;\n    let at = start;\n    while (found < asked.length) {\n      const next = words[++at]?.word;\n      if (next === asked[found]) found++;\n      else if (!next || turning.has(next) || ++leftOut > mayLeaveOut) return;\n    }\n    if (!best || leftOut < best.leftOut) best = { leftOut, from: first.start, to: words[at].end };\n  });\n  return best && quote(text, best.from, best.to);\n};\nconst areas = ['docs', 'api', 'mcp', 'dashboard', 'account'];\n// Takes out Markdown's own marks: bold, code, headings, bullets and table lines.\nconst tidy = s => String(s ?? '').replace(/\\*\\*+|`+/g, '').replace(/^\\s*(#+|[*-])\\s|\\|+/gm, ' ').replace(/\\s+/g, ' ').trim().slice(0, 400);\nconst out = [];\nfor (const [i, item] of $input.all().entries()) {\n  const { project, person, link, text } = $('Clean the text').itemMatching(i).json;\n  const report = { text, words: wordsOf(text) };\n  const bugs = item.json.output?.bugs;\n  for (const bug of (Array.isArray(bugs) ? bugs : []).filter(Boolean)) {\n    const proof = findProof(bug.sentence, report);\n    out.push({\n      json: {\n        project,\n        person,\n        link,\n        title: bug.title,\n        what: bug.what ?? '',\n        area: areas.includes(bug.area) ? bug.area : 'docs',\n        sentence: tidy(proof ?? bug.sentence),\n        proven: Boolean(proof),\n        security: bug.security === true || securityWords.test(`${bug.title} ${bug.what} ${bug.sentence} ${proof}`),\n      },\n      pairedItem: { item: i },\n    });\n  }\n}\nreturn out;"
       }
     },
     {
@@ -417,7 +417,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.4,
       "position": [
-        736,
+        864,
         912
       ],
       "parameters": {
@@ -448,7 +448,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1056,
+        1184,
         912
       ],
       "parameters": {
@@ -472,7 +472,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1280,
+        1408,
         912
       ],
       "parameters": {
@@ -495,11 +495,11 @@
     },
     {
       "id": "fcb33a15-1af1-4034-8f66-45d0f6bae3ac",
-      "name": "Gemini, stronger model",
+      "name": "Strong Gemini",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        1280,
+        1408,
         1136
       ],
       "parameters": {
@@ -516,7 +516,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1456,
+        1584,
         1136
       ],
       "parameters": {
@@ -531,8 +531,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1664,
-        912
+        2000,
+        1168
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -546,7 +546,7 @@
       "typeVersion": 2.4,
       "position": [
         0,
-        1520
+        1616
       ],
       "parameters": {
         "conditions": {
@@ -577,7 +577,7 @@
       "typeVersion": 1.1,
       "position": [
         272,
-        1424
+        1520
       ],
       "parameters": {
         "resource": "row",
@@ -648,7 +648,7 @@
       "typeVersion": 1.1,
       "position": [
         592,
-        1616
+        1744
       ],
       "parameters": {
         "resource": "row",
@@ -749,7 +749,7 @@
       "typeVersion": 2.4,
       "position": [
         816,
-        1616
+        1744
       ],
       "parameters": {
         "conditions": {
@@ -780,7 +780,7 @@
       "typeVersion": 1.1,
       "position": [
         1040,
-        1616
+        1744
       ],
       "parameters": {
         "resource": "row",
@@ -866,11 +866,11 @@
       "typeVersion": 2,
       "position": [
         1360,
-        1520
+        1536
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// A project is finished when GitHub listed its files, every report was downloaded, and Gemini answered for every part of them.\nconst all = name => ($(name).isExecuted ? $(name).all().map(x => x.json) : []);\nconst count = (list, name) => list.filter(x => x === name).length;\nconst projects = all('At most 10 at a time').map(p => p.full_name);\nconst listed = all('List the files');\nconst parts = all('Clean the text').map(p => p.project);\nconst answered = $input.all().map((_, i) => $('Clean the text').itemMatching(i).json.project);\n\n// A file that's gone (404) doesn't hold a project back. After any other failed download the project is read again next time.\nconst gone = error => [404, 410].includes(error.status) || /^(404|410)\\b/.test(error.message ?? error);\nconst failed = new Set();\nfor (const [step, isPdf] of [['Download the text', false], ['Download the PDF', true]]) {\n  const files = all('Pick the report files').filter(f => f.isPdf === isPdf);\n  all(step).forEach(({ error }, i) => {\n    if (error && !gone(error)) failed.add(files[i]?.project);\n  });\n}\nreturn projects\n  .filter((name, i) => listed[i]?.tree && !failed.has(name) && count(parts, name) === count(answered, name))\n  .map(project => ({ json: { project, parts: count(parts, project) } }));"
+        "jsCode": "// A project is finished when GitHub listed its files, every report was downloaded, and Gemini answered for every part of them.\nconst all = name => ($(name).isExecuted ? $(name).all().map(x => x.json) : []);\nconst count = (list, name) => list.filter(x => x === name).length;\nconst projects = all('At most 10 at a time').map(p => p.full_name);\nconst listed = all('List the files');\nconst parts = all('Clean the text').map(p => p.project);\nconst answered = $input.all().map((_, i) => $('Clean the text').itemMatching(i).json.project);\n\n// After a failed download the project is read again next time. That wouldn't help with a file that's gone (404)\n// or a PDF that can't be opened, so those are noted as skipped.\nconst gone = error => [404, 410].includes(error.status) || /^(404|410)\\b/.test(error.message ?? error);\nconst failed = new Set();\nconst skipped = {};\nfor (const isPdf of [false, true]) {\n  const downloads = all(isPdf ? 'Download the PDF' : 'Download the text');\n  const opened = isPdf ? all('Read the PDF') : [];\n  all('Pick the report files').filter(f => f.isPdf === isPdf).forEach(({ project, path }, i) => {\n    const error = downloads[i]?.error;\n    if (error && !gone(error)) failed.add(project);\n    else if (error || opened[i]?.error) (skipped[project] ??= []).push(path);\n  });\n}\nreturn projects\n  .filter((name, i) => listed[i]?.tree && !failed.has(name) && count(parts, name) === count(answered, name))\n  .map(project => ({ json: { project, parts: count(parts, project), skipped: (skipped[project] ?? []).join(', ') } }));"
       }
     },
     {
@@ -880,7 +880,7 @@
       "typeVersion": 1.1,
       "position": [
         1584,
-        1520
+        1536
       ],
       "parameters": {
         "resource": "row",
@@ -903,12 +903,22 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "project": "={{ $json.project }}"
+            "project": "={{ $json.project }}",
+            "skipped": "={{ $json.skipped }}"
           },
           "schema": [
             {
               "id": "project",
               "displayName": "project",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skipped",
+              "displayName": "skipped",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -925,14 +935,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -64,
-        1312
+        -32,
+        1408
       ],
       "parameters": {
         "color": 3,
         "content": "### 6. Set security aside\nAnything that could be a security problem goes to a private list. It's never tested and never shown.",
         "height": 400,
-        "width": 496
+        "width": 464
       }
     },
     {
@@ -1152,7 +1162,7 @@
         ]
       ]
     },
-    "Gemini": {
+    "Small Gemini": {
       "ai_languageModel": [
         [
           {
@@ -1223,7 +1233,7 @@
         ]
       ]
     },
-    "Gemini, stronger model": {
+    "Strong Gemini": {
       "ai_languageModel": [
         [
           {

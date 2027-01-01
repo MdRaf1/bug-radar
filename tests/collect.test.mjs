@@ -59,8 +59,21 @@ test('a sentence with another amount is no proof, and signs stay with their numb
   const report = text => ({ ...reports[0], text });
   const sentence = 'The invoice charged 4250 dollars.';
   assert.equal(check(report('The invoice charged 42.50 dollars.'), [{ title: 'Invoice', sentence }])[0].proven, false);
-  assert.equal(check(report('On Monday the invoice charged 42.50 dollars to my card.'), [{ title: 'Invoice', sentence: 'On Monday the invoice charged 4250 dollars to my card.' }])[0].sentence, 'On Monday the invoice charged 42.50 dollars to my card.');
+  assert.equal(check(report('On Monday the invoice charged 42.50 dollars to my card.'), [{ title: 'Invoice', sentence: 'On Monday the invoice charged 4250 dollars to my card.' }])[0].proven, false);
   assert.equal(check(report('It said: `-5` degrees and **100%** humidity for `/v1/status`.'), [{ title: 'x', sentence: '5 degrees and 100 humidity for v1 status' }])[0].sentence, '-5 degrees and 100% humidity for /v1/status.');
+});
+
+test('a sentence that was turned around is no proof', () => {
+  const proven = (text, sentence) => check({ ...reports[0], text }, [{ title: 'Refund', sentence }])[0].proven;
+  assert.equal(proven('The refund button always works after editing an order.', 'The refund button never works after editing an order.'), false);
+  assert.equal(proven('The refund button does not break after editing an order.', 'The refund button does break after editing an order.'), false);
+  assert.equal(proven("The refund button doesn't break after editing an order.", 'The refund button break after editing an order.'), false);
+});
+
+test('a copied sentence in another script is proof too', () => {
+  const sentence = 'تحذف صفحة الطلب العنوان كلما حفظت الملاحظات';
+  const [bug] = check({ ...reports[0], text: `Notes from Dubai.\n\n${sentence}. Then it loads again.` }, [{ title: 'Saving notes erases the address', sentence }]);
+  assert.deepEqual([bug.proven, bug.sentence], [true, `${sentence}.`]);
 });
 
 test('drops a bug when its sentence is not in the report', () => {
@@ -107,16 +120,17 @@ test('a project only counts as read when every part got an answer', () => {
   assert.deepEqual(finished.map(p => p.project), ['a/done', 'd/empty']);
 });
 
-test('a project with a failed download is read again next time, unless the file is gone', () => {
-  const file = (project, isPdf) => item({ project, isPdf });
+test('a project with a failed download is read again next time, and a file that never opens is noted as skipped', () => {
+  const file = (project, isPdf, path = 'report.md') => item({ project, isPdf, path });
   const before = {
-    'At most 10 at a time': ['a/ok', 'b/timeout', 'c/gone', 'd/pdf'].map(full_name => item({ full_name })),
-    'List the files': Array(4).fill(item({ tree: [] })),
-    'Pick the report files': [file('a/ok', false), file('b/timeout', false), file('d/pdf', true), file('b/timeout', false), file('c/gone', false)],
+    'At most 10 at a time': ['a/ok', 'b/timeout', 'c/gone', 'd/pdf', 'e/broken'].map(full_name => item({ full_name })),
+    'List the files': Array(5).fill(item({ tree: [] })),
+    'Pick the report files': [file('a/ok', false), file('b/timeout', false), file('d/pdf', true), file('b/timeout', false), file('c/gone', false, 'old.md'), file('e/broken', true, 'scan.pdf')],
     'Download the text': [item({ data: 'x' }), item({ data: 'x' }), item({ error: 'timeout' }), item({ error: { message: '404 - "404: Not Found"', status: 404 } })],
-    'Download the PDF': [item({ error: { message: '500 - "down"', stack: 'at axios.cjs:404:12', status: 500 } })],
+    'Download the PDF': [item({ error: { message: '500 - "down"', stack: 'at axios.cjs:404:12', status: 500 } }), item({})],
+    'Read the PDF': [item({ error: 'no binary file' }), item({ error: 'Invalid PDF structure' })],
     'Clean the text': [item({ project: 'a/ok' }), item({ project: 'b/timeout' })],
   };
   const finished = run(FILE, 'Which projects are finished?', [item({}), item({})], { before });
-  assert.deepEqual(finished.map(p => p.project), ['a/ok', 'c/gone']);
+  assert.deepEqual(finished.map(p => [p.project, p.skipped]), [['a/ok', ''], ['c/gone', 'old.md'], ['e/broken', 'scan.pdf']]);
 });
