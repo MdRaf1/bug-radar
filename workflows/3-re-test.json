@@ -86,11 +86,11 @@
       "typeVersion": 2,
       "position": [
         0,
-        640
+        736
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Write tonight's 12 requests. They cost no credits: FortyGuard either refuses them or answers them for free.\nconst API = 'https://api.fortyguard.com';\nconst MCP = 'https://tos-mcp.app.fortyguard.com/mcp';\nconst pages = Object.fromEntries($input.all().map(p => [p.json.page, p.json.text]));\nconst status = Object.fromEntries($('Known bugs').all().map(b => [b.json.key, b.json.status]));\n\nconst here = { latitude: 33.4484, longitude: -112.074, temperature: 35 };\nconst phoenix = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-112.08, 33.44], [-112.07, 33.44], [-112.07, 33.45], [-112.08, 33.45], [-112.08, 33.44]]] } }] };\nconst requests = [\n  { name: 'wrong date format', url: `${API}/v1/env_params`, body: { ...here, date_time: { start_date: '20-09-2025', start_time: '12:00', filter_type: 1 } } },\n  { name: 'missing start time', url: `${API}/v1/env_params`, body: { ...here, date_time: { start_date: '2025-09-20', filter_type: 1 } } },\n  { name: 'range over 31 days', url: `${API}/v1/heatmap`, body: { polygon_aoi: phoenix, date_time: { start_date: '2025-07-01', end_date: '2025-08-15', filter_type: 4 }, granularity: 100 } },\n  { name: 'route over 200 km', url: `${API}/v1/routing`, body: { origin: { lat: 33.4484, lon: -112.074 }, destination: { lat: 34.0522, lon: -118.2437 }, departure_time: '2025-09-20T12:00:00Z' } },\n  { name: 'date in 2020', url: `${API}/v1/heatmap`, body: { polygon_aoi: phoenix, date_time: { start_date: '2020-07-15', start_time: '14:00', filter_type: 1 }, granularity: 100 } },\n  { name: 'unknown activity', method: 'GET', url: `${API}/v1/status/00000000-0000-4000-8000-000000000001` },\n  { name: 'no key', url: `${API}/v1/env_params`, body: here, key: 'none' },\n  { name: 'openapi file', method: 'GET', url: `${API}/openapi.json`, key: 'none' },\n  { name: 'mcp without a key', url: MCP, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' }, key: 'none' },\n  { name: 'mcp tools', url: MCP, body: { jsonrpc: '2.0', id: 2, method: 'tools/list' }, key: 'mcp' },\n  { name: 'mcp balance', url: MCP, body: { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'credit_balance', arguments: {} } }, key: 'mcp' },\n];\n\n// The Quickstart's own example, copied from the page exactly as written. Once it works it costs credits, so it isn't sent again.\nconst example = pages.quickstart.match(/payload =\\s*(\\{[\\s\\S]*?\\n ?\\})/)?.[1];\nif (example && status.B02 !== 'Fixed') {\n  try {\n    requests.push({ name: 'quickstart example', url: `${API}/v1/heatmap`, body: JSON.parse(example) });\n  } catch {}\n}\nreturn requests.map(r => ({ json: { method: 'POST', key: 'api', ...r, body: JSON.stringify(r.body ?? {}) } }));"
+        "jsCode": "// Write tonight's requests, 12 at most. They cost no credits: FortyGuard either refuses them or answers them for free.\nconst API = 'https://api.fortyguard.com';\nconst MCP = 'https://tos-mcp.app.fortyguard.com/mcp';\nconst pages = Object.fromEntries($input.all().map(p => [p.json.page, p.json.text]));\nconst status = Object.fromEntries($('Known bugs').all().map(b => [b.json.key, b.json.status]));\n\nconst here = { latitude: 33.4484, longitude: -112.074, temperature: 35 };\nconst phoenix = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-112.08, 33.44], [-112.07, 33.44], [-112.07, 33.45], [-112.08, 33.45], [-112.08, 33.44]]] } }] };\nconst requests = [\n  { name: 'wrong date format', url: `${API}/v1/env_params`, body: { ...here, date_time: { start_date: '20-09-2025', start_time: '12:00', filter_type: 1 } } },\n  { name: 'missing start time', url: `${API}/v1/env_params`, body: { ...here, date_time: { start_date: '2025-09-20', filter_type: 1 } } },\n  { name: 'range over 31 days', url: `${API}/v1/heatmap`, body: { polygon_aoi: phoenix, date_time: { start_date: '2025-07-01', end_date: '2025-08-15', filter_type: 4 }, granularity: 100 } },\n  { name: 'route over 200 km', url: `${API}/v1/routing`, body: { origin: { lat: 33.4484, lon: -112.074 }, destination: { lat: 34.0522, lon: -118.2437 }, departure_time: '2025-09-20T12:00:00Z' } },\n  { name: 'date in 2020', url: `${API}/v1/heatmap`, body: { polygon_aoi: phoenix, date_time: { start_date: '2020-07-15', start_time: '14:00', filter_type: 1 }, granularity: 100 } },\n  { name: 'unknown activity', method: 'GET', url: `${API}/v1/status/00000000-0000-4000-8000-000000000001` },\n  { name: 'no key', url: `${API}/v1/env_params`, body: here, key: 'none' },\n  { name: 'openapi file', method: 'GET', url: `${API}/openapi.json`, key: 'none' },\n  { name: 'mcp without a key', url: MCP, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' }, key: 'none' },\n  { name: 'mcp tools', url: MCP, body: { jsonrpc: '2.0', id: 2, method: 'tools/list' }, key: 'mcp' },\n  { name: 'mcp balance', url: MCP, body: { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'credit_balance', arguments: {} } }, key: 'mcp' },\n];\n\n// The Quickstart's own example, copied from the page exactly as written. Once it works it costs credits, so it isn't sent again.\nconst example = pages.quickstart.match(/payload =\\s*(\\{[\\s\\S]*?\\n ?\\})/)?.[1];\nif (example && status.B02 !== 'Fixed') {\n  try {\n    requests.push({ name: 'quickstart example', url: `${API}/v1/heatmap`, body: JSON.parse(example) });\n  } catch {}\n}\nreturn requests.map(r => ({ json: { method: 'POST', key: 'api', ...r, body: JSON.stringify(r.body ?? {}) } }));"
       }
     },
     {
@@ -100,7 +100,7 @@
       "typeVersion": 3.5,
       "position": [
         224,
-        640
+        736
       ],
       "parameters": {
         "mode": "rules",
@@ -186,7 +186,7 @@
       "typeVersion": 4.5,
       "position": [
         496,
-        448
+        544
       ],
       "parameters": {
         "authentication": "genericCredentialType",
@@ -232,7 +232,7 @@
       "typeVersion": 3.3,
       "position": [
         768,
-        640
+        736
       ],
       "parameters": {
         "mode": "append",
@@ -246,7 +246,7 @@
       "typeVersion": 4.5,
       "position": [
         496,
-        640
+        736
       ],
       "parameters": {
         "authentication": "genericCredentialType",
@@ -292,7 +292,7 @@
       "typeVersion": 4.5,
       "position": [
         496,
-        832
+        928
       ],
       "parameters": {
         "method": "={{ $json.method }}",
@@ -336,11 +336,11 @@
       "typeVersion": 2,
       "position": [
         1088,
-        640
+        736
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// One small rule per bug. A rule only says \"Fixed\" when it saw proof, and it says so when it couldn't check.\nconst pages = Object.fromEntries($('Cut out the pages').all().map(p => [p.json.page, p.json.text]));\nconst answers = {};\nfor (const [i, item] of $input.all().entries()) {\n  const text = item.json.data == null ? '' : typeof item.json.data === 'string' ? item.json.data : JSON.stringify(item.json.data);\n  const line = text.match(/^data: (.*)$/m)?.[1] ?? text;\n  let json;\n  try { json = JSON.parse(line); } catch {}\n  answers[$('Prepare the requests').itemMatching(i).json.name] = { code: item.json.statusCode, text, json };\n}\nconst code = name => answers[name]?.code;\nconst number = { nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16 };\nconst unsure = why => ['?', why];\nconst list = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;\nconst noUse = (...tries) => {\n  const codes = [...new Set(tries.map(code))];\n  return unsure(codes.every(c => c === undefined) ? \"FortyGuard didn't answer.\" : `FortyGuard answered ${list(codes.map(c => String(c ?? 'nothing')))}.`);\n};\n\nconst rules = {\n  // The docs pages should agree on the number of MCP tools.\n  B01() {\n    const names = { 'mcp-quickstart': 'MCP Quickstart', 'mcp-tools': 'Available Tools', 'mcp-troubleshooting': 'Troubleshooting' };\n    const counts = Object.keys(names).map(page => {\n      const found = pages[page].match(/(?:contains|includes|exposes|lists|has)\\s+(\\d+|[a-z]+)\\s+tools/i)?.[1];\n      return { page: names[page], says: Number(found) || number[found?.toLowerCase()] };\n    });\n    if (counts.some(c => !c.says)) return unsure(`No tool count found on ${list(counts.filter(c => !c.says).map(c => c.page))}.`);\n    const most = Math.max(...counts.map(c => c.says));\n    const behind = counts.filter(c => c.says !== most);\n    const live = answers['mcp tools']?.json?.result?.tools?.length;\n    const server = live ? ` With our key, the server lists ${live}.` : '';\n    if (!behind.length) return ['Fixed', `All three pages say ${most} tools.${server}`];\n    const ahead = counts.filter(c => c.says === most);\n    return [ahead.length > 1 ? 'Partly fixed' : 'Still open', `${list(ahead.map(c => c.page))} ${ahead.length > 1 ? 'say' : 'says'} ${most} tools. ${list(behind.map(c => c.page))} ${behind.length > 1 ? 'say' : 'says'} ${list([...new Set(behind.map(c => String(c.says)))])}.${server}`];\n  },\n  // The example in the Quickstart should work.\n  B02() {\n    const a = answers['quickstart example'];\n    if (!a) return unsure(\"The Quickstart's example wasn't sent.\");\n    if (a.code >= 200 && a.code < 300) return ['Fixed', 'FortyGuard accepted the example exactly as the page writes it.'];\n    if (a.text.includes('OUT_OF_COVERAGE')) return ['Still open', `The example exactly as written got ${a.code} OUT_OF_COVERAGE.`];\n    return noUse('quickstart example');\n  },\n  // The heat report page should name one unit.\n  B03() {\n    const page = pages['heat-intelligence'];\n    const f = page.match(/degrees Fahrenheit/i);\n    const c = page.match(/Celsius temperature/i);\n    if (!f && !c) return unsure(\"The page didn't mention a unit.\");\n    if (f && c) return ['Still open', 'The page asks for \"degrees Fahrenheit\", and one line later calls it \"the supplied Celsius temperature\".'];\n    return ['Fixed', `The page only mentions ${f ? 'Fahrenheit' : 'Celsius'} now.`];\n  },\n  // Wrong input should get a clear 400 or 422.\n  B04() {\n    const tries = ['wrong date format', 'missing start time', 'range over 31 days', 'route over 200 km'];\n    const odd = tries.filter(t => ![200, 202, 400, 422, 500].includes(code(t)));\n    if (odd.length) return noUse(...odd);\n    const crashed = tries.filter(t => code(t) === 500);\n    const same = new Set(tries.map(code)).size === 1;\n    return [crashed.length === tries.length ? 'Still open' : crashed.length ? 'Partly fixed' : 'Fixed', same ? `All four wrong requests got ${code(tries[0])}: ${list(tries)}.` : tries.map(t => `${t[0].toUpperCase()}${t.slice(1)}: ${code(t)}.`).join(' ')];\n  },\n  // The docs and the API should name the same first date.\n  B05() {\n    const dates = ['create-heatmap', 'limitations'].map(page => pages[page].match(/earliest date\\s+(\\d{4}-\\d{2}-\\d{2})/i)?.[1]);\n    const a = answers['date in 2020'];\n    if (dates.some(d => !d)) return unsure(\"One of the two docs pages didn't name a first date.\");\n    const live = a?.code === 400 ? a.text.match(/supported date \\(?(\\d{4}-\\d{2}-\\d{2})/i)?.[1] : a?.code < 300 ? '2020 or earlier' : undefined;\n    if (!live) return noUse('date in 2020');\n    const right = dates.filter(d => d === live || live.startsWith('2020'));\n    return [right.length === 2 ? 'Fixed' : right.length ? 'Partly fixed' : 'Still open', `The docs say ${list([...new Set(dates)])}. The API's first date is ${live}.`];\n  },\n  // The plan's credits should match the docs.\n  B06() {\n    const balance = answers['mcp balance']?.text.replace(/\\\\+\"/g, '\"') ?? '';\n    const plan = balance.match(/\"plan_type\":\\s*\"(\\w+)\"/i)?.[1]?.toLowerCase();\n    const credits = Number(balance.match(/\"(?:total_)?available_credits\":\\s*(\\d+)/i)?.[1]);\n    const row = pages.limitations.match(/Monthly credits\\s+([\\d,]+)\\s+([\\d,]+)\\s+([\\d,]+)/);\n    const docs = row && { basic: row[1], premium: row[2], startup: row[3] }[plan];\n    if (!plan || !credits || !docs) return unsure(\"The balance or the docs' plan table couldn't be read.\");\n    const same = credits === Number(docs.replace(/,/g, ''));\n    const name = plan[0].toUpperCase() + plan.slice(1);\n    return [same ? 'Fixed' : 'Still open', `The account says ${name} with ${credits.toLocaleString('en-US')} credits. The docs give ${name} ${docs} a month.`];\n  },\n  // Errors should all have the same shape.\n  B07() {\n    const tries = ['date in 2020', 'no key', 'unknown activity', 'range over 31 days', 'wrong date format'];\n    const errors = tries.map(t => answers[t]).filter(a => a?.code >= 400 && a.json);\n    const codes = [...new Set(errors.map(a => String(a.code)))].sort();\n    if (errors.length < 4 || codes.length < 3) return unsure(`Only ${errors.length} readable errors of ${codes.length} different kinds came back.`);\n    const shapes = new Set(errors.map(a => Object.keys(a.json).sort().join()));\n    return [shapes.size === 1 ? 'Fixed' : 'Still open', `${errors.length} errors (${list(codes)}) came back in ${shapes.size} ${shapes.size === 1 ? 'shape' : 'shapes'}.`];\n  },\n  // There should be a file that describes the API for programs.\n  B08() {\n    const a = answers['openapi file'];\n    if (a?.json?.openapi || a?.json?.swagger) return ['Fixed', 'api.fortyguard.com/openapi.json is there.'];\n    return a?.code === 404 ? ['Still open', 'api.fortyguard.com/openapi.json gives 404.'] : noUse('openapi file');\n  },\n  // A missing key should come with an explanation.\n  B09() {\n    const a = answers['mcp without a key'];\n    if (a?.code !== 401) return noUse('mcp without a key');\n    return a.text.trim() ? ['Fixed', 'The 401 now explains what is missing.'] : ['Still open', 'A request without a key gets 401 and an empty page. The only hint is in a response header.'];\n  },\n};\n\nconst needKey = ['B02', 'B04', 'B05', 'B06', 'B07'];\nconst keyRefused = code('unknown activity') === 401;\nconst now = new Date().toISOString();\nreturn $('Known bugs').all().filter(b => rules[b.json.key]).map(b => {\n  const { key, status, evidence, checkedAt, changedAt } = b.json;\n  let result;\n  try { result = keyRefused && needKey.includes(key) ? unsure(\"FortyGuard didn't accept our key.\") : rules[key](); } catch (error) { result = unsure(`The test itself failed: ${error.message}`); }\n  const [verdict, seen] = result;\n  if (verdict === '?') return { json: { key, status, evidence: evidence ?? '', checkedAt: checkedAt ?? null, changedAt: changedAt ?? null, problem: seen } };\n  const changed = status !== 'Not tested yet' && status !== verdict;\n  return { json: { key, status: verdict, evidence: seen, checkedAt: now, changedAt: changed ? now : changedAt ?? null, problem: '' } };\n});"
+        "jsCode": "// One small rule per bug. A rule only says \"Fixed\" when it saw proof, and it says so when it couldn't check.\nconst pages = Object.fromEntries($('Cut out the pages').all().map(p => [p.json.page, p.json.text]));\nconst answers = {};\nfor (const [i, item] of $input.all().entries()) {\n  const text = item.json.data == null ? '' : typeof item.json.data === 'string' ? item.json.data : JSON.stringify(item.json.data);\n  const line = text.match(/^data: (.*)$/m)?.[1] ?? text;\n  let json;\n  try { json = JSON.parse(line); } catch {}\n  answers[$('Prepare the requests').itemMatching(i).json.name] = { code: item.json.statusCode, text, json };\n}\nconst before = new Map($('Known bugs').all().map(b => [b.json.key, b.json.status]));\nconst code = name => answers[name]?.code;\n// FortyGuard only took a request if it gave it an activity id.\nconst accepted = name => code(name) >= 200 && code(name) < 300 && /\"activity_id\":\\s*\"[\\w-]{8,}\"/.test(answers[name].text);\n// A clear refusal: 400 or 422, with a message.\nconst refused = name => [400, 422].includes(code(name)) && /\"(message|detail)\":/.test(answers[name].text);\nconst number = { nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16 };\nconst unsure = why => ['?', why];\nconst list = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;\nconst noUse = (...tries) => {\n  const codes = [...new Set(tries.map(code))];\n  return unsure(codes.every(c => c === undefined) ? \"FortyGuard didn't answer.\" : `FortyGuard answered ${list(codes.map(c => String(c ?? 'nothing')))}.`);\n};\n\nconst rules = {\n  // The docs pages should agree on the number of MCP tools.\n  B01() {\n    const names = { 'mcp-quickstart': 'MCP Quickstart', 'mcp-tools': 'Available Tools', 'mcp-troubleshooting': 'Troubleshooting' };\n    const counts = Object.keys(names).map(page => {\n      const found = pages[page].match(/(?:contains|includes|exposes|lists|has)\\s+(\\d+|[a-z]+)\\s+tools/i)?.[1];\n      return { page: names[page], says: Number(found) || number[found?.toLowerCase()] };\n    });\n    if (counts.some(c => !c.says)) return unsure(`No tool count found on ${list(counts.filter(c => !c.says).map(c => c.page))}.`);\n    const most = Math.max(...counts.map(c => c.says));\n    const behind = counts.filter(c => c.says !== most);\n    const live = answers['mcp tools']?.json?.result?.tools?.length;\n    const server = live ? ` With our key, the server lists ${live}.` : '';\n    if (!behind.length) return ['Fixed', `All three pages say ${most} tools.${server}`];\n    const ahead = counts.filter(c => c.says === most);\n    return [ahead.length > 1 ? 'Partly fixed' : 'Still open', `${list(ahead.map(c => c.page))} ${ahead.length > 1 ? 'say' : 'says'} ${most} tools. ${list(behind.map(c => c.page))} ${behind.length > 1 ? 'say' : 'says'} ${list([...new Set(behind.map(c => String(c.says)))])}.${server}`];\n  },\n  // The example in the Quickstart should work.\n  B02() {\n    const a = answers['quickstart example'];\n    // Once it works it costs credits, so it isn't sent again. That's nothing to warn about.\n    if (!a) return unsure(before.get('B02') === 'Fixed' ? '' : \"The Quickstart's example wasn't sent.\");\n    if (accepted('quickstart example')) return ['Fixed', 'FortyGuard accepted the example exactly as the page writes it.'];\n    if (a.text.includes('OUT_OF_COVERAGE')) return ['Still open', `The example exactly as written got ${a.code} OUT_OF_COVERAGE.`];\n    return noUse('quickstart example');\n  },\n  // The heat report page should name one unit.\n  B03() {\n    const page = pages['heat-intelligence'];\n    const f = /Fahrenheit|°F/i.test(page);\n    const c = /Celsius|°C/i.test(page);\n    if (!f && !c) return unsure(\"The page didn't mention a unit.\");\n    if (f !== c) return ['Fixed', `The page only mentions ${f ? 'Fahrenheit' : 'Celsius'} now.`];\n    if (/degrees Fahrenheit/i.test(page) && /Celsius temperature/i.test(page)) return ['Still open', 'The page asks for \"degrees Fahrenheit\", and one line later calls it \"the supplied Celsius temperature\".'];\n    return unsure('The page has changed, but it still names both units.');\n  },\n  // Wrong input should get a clear 400 or 422.\n  B04() {\n    const tries = ['wrong date format', 'missing start time', 'range over 31 days', 'route over 200 km'];\n    const odd = tries.filter(t => code(t) !== 500 && !refused(t));\n    if (odd.length) return noUse(...odd);\n    const crashed = tries.filter(t => code(t) === 500);\n    const same = new Set(tries.map(code)).size === 1;\n    return [crashed.length === tries.length ? 'Still open' : crashed.length ? 'Partly fixed' : 'Fixed', same ? `All four wrong requests got ${code(tries[0])}: ${list(tries)}.` : tries.map(t => `${t[0].toUpperCase()}${t.slice(1)}: ${code(t)}.`).join(' ')];\n  },\n  // The docs and the API should name the same first date.\n  B05() {\n    const dates = ['create-heatmap', 'limitations'].map(page => pages[page].match(/earliest date\\s+(\\d{4}-\\d{2}-\\d{2})/i)?.[1]);\n    const a = answers['date in 2020'];\n    if (dates.some(d => !d)) return unsure(\"One of the two docs pages didn't name a first date.\");\n    const said = `The docs say ${list([...new Set(dates)])}.`;\n    if (accepted('date in 2020')) return dates.every(d => d <= '2020-07-15') ? ['Fixed', `${said} The API now accepts a date in 2020.`] : unsure(`${said} The API accepts a date in 2020.`);\n    const live = refused('date in 2020') && a.text.match(/supported date \\(?(\\d{4}-\\d{2}-\\d{2})/i)?.[1];\n    if (!live) return noUse('date in 2020');\n    const right = dates.filter(d => d === live);\n    return [right.length === 2 ? 'Fixed' : right.length ? 'Partly fixed' : 'Still open', `${said} The API's first date is ${live}.`];\n  },\n  // The plan's credits should match the docs.\n  B06() {\n    const balance = answers['mcp balance']?.text.replace(/\\\\+\"/g, '\"') ?? '';\n    const plan = balance.match(/\"plan_type\":\\s*\"(\\w+)\"/i)?.[1]?.toLowerCase();\n    const credits = Number(balance.match(/\"(?:total_)?available_credits\":\\s*(\\d+)/i)?.[1]);\n    const row = pages.limitations.match(/Monthly credits\\s+([\\d,]+)\\s+([\\d,]+)\\s+([\\d,]+)/);\n    const docs = row && { basic: row[1], premium: row[2], startup: row[3] }[plan];\n    if (!plan || !credits || !docs) return unsure(\"The balance or the docs' plan table couldn't be read.\");\n    const same = credits === Number(docs.replace(/,/g, ''));\n    const name = plan[0].toUpperCase() + plan.slice(1);\n    return [same ? 'Fixed' : 'Still open', `The account says ${name} with ${credits.toLocaleString('en-US')} credits. The docs give ${name} ${docs} a month.`];\n  },\n  // Errors should all have the same shape.\n  B07() {\n    const tries = ['date in 2020', 'no key', 'unknown activity', 'range over 31 days', 'wrong date format'];\n    // Only real refusals count. An outage (429 or 5xx) says nothing about this bug.\n    const errors = tries.map(t => answers[t]).filter(a => [400, 401, 403, 404, 422].includes(a?.code) && a.json);\n    const codes = [...new Set(errors.map(a => String(a.code)))].sort();\n    const shapes = new Set(errors.map(a => Object.keys(a.json).sort().join()));\n    if (shapes.size > 1) return ['Still open', `${errors.length} errors (${list(codes)}) came back in ${shapes.size} shapes.`];\n    // One shape only counts as proof when enough different errors share it.\n    if (errors.length < 4 || codes.length < 3) return unsure(`Only ${errors.length} readable errors of ${codes.length} different kinds came back.`);\n    return ['Fixed', `${errors.length} errors (${list(codes)}) came back in 1 shape.`];\n  },\n  // There should be a file that describes the API for programs.\n  B08() {\n    const a = answers['openapi file'];\n    if (a?.code === 200 && a.json?.paths && (a.json.openapi || a.json.swagger)) return ['Fixed', 'api.fortyguard.com/openapi.json is there.'];\n    return a?.code === 404 ? ['Still open', 'api.fortyguard.com/openapi.json gives 404.'] : noUse('openapi file');\n  },\n  // A missing key should come with an explanation.\n  B09() {\n    const a = answers['mcp without a key'];\n    if (a?.code !== 401) return noUse('mcp without a key');\n    if (!a.text.trim()) return ['Still open', 'A request without a key gets 401 and an empty page. The only hint is in a response header.'];\n    return /\\b(api[ _-]?key|bearer|token|key)\\b/i.test(a.text) ? ['Fixed', 'The 401 now explains what is missing.'] : unsure(\"The 401 has a text now, but it doesn't mention a key.\");\n  },\n};\n\nconst needKey = ['B02', 'B04', 'B05', 'B06', 'B07'];\nconst keyRefused = code('unknown activity') === 401;\nconst now = new Date().toISOString();\nreturn $('Known bugs').all().filter(b => rules[b.json.key]).map(b => {\n  const { key, status, evidence, checkedAt, changedAt } = b.json;\n  let result;\n  try { result = keyRefused && needKey.includes(key) ? unsure(\"FortyGuard didn't accept our key.\") : rules[key](); } catch (error) { result = unsure(`The test itself failed: ${error.message}`); }\n  const [verdict, seen] = result;\n  if (verdict === '?') return { json: { key, status, evidence: evidence ?? '', checkedAt: checkedAt ?? null, changedAt: changedAt ?? null, problem: seen } };\n  const changed = status !== 'Not tested yet' && status !== verdict;\n  return { json: { key, status: verdict, evidence: seen, checkedAt: now, changedAt: changed ? now : changedAt ?? null, problem: '' } };\n});"
       }
     },
     {
@@ -350,7 +350,7 @@
       "typeVersion": 1.1,
       "position": [
         1312,
-        640
+        736
       ],
       "parameters": {
         "resource": "row",
@@ -436,7 +436,7 @@
       "typeVersion": 1.1,
       "position": [
         0,
-        1184
+        1280
       ],
       "parameters": {
         "resource": "row",
@@ -458,7 +458,7 @@
       "typeVersion": 1.1,
       "position": [
         224,
-        1184
+        1280
       ],
       "parameters": {
         "resource": "row",
@@ -480,7 +480,7 @@
       "typeVersion": 1.1,
       "position": [
         448,
-        1184
+        1280
       ],
       "parameters": {
         "resource": "row",
@@ -502,7 +502,7 @@
       "typeVersion": 2,
       "position": [
         672,
-        1184
+        1280
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
@@ -516,7 +516,7 @@
       "typeVersion": 4.5,
       "position": [
         896,
-        1184
+        1280
       ],
       "parameters": {
         "authentication": "predefinedCredentialType",
@@ -858,7 +858,7 @@
         "5c8bd8b1-e113-4cd0-9602-f01535e468d9",
         "07296ad2-3e48-431f-a3d0-d4c746dfe227"
       ],
-      "description": "Sends 12 small requests to the API and the MCP. FortyGuard refuses them or answers them for free, so they cost no credits."
+      "description": "Sends up to 12 small requests to the API and the MCP. FortyGuard refuses them or answers them for free, so they cost no credits."
     },
     {
       "id": "e2033857-28e5-4141-b1c7-523b250b04b1",
@@ -867,7 +867,7 @@
         "dd20b724-fe32-4d15-8e02-9fd15f23b497",
         "77caf893-60e7-4a88-9ebf-bb18e62b7891"
       ],
-      "description": "One fixed rule per bug, no AI: still open, partly fixed, fixed, or couldn't check tonight."
+      "description": "One fixed rule per bug. There's no AI in here."
     },
     {
       "id": "10dd0ca4-d095-4a96-9ba6-7e5601840922",
@@ -889,7 +889,7 @@
         "2eef84b7-55ac-4755-bedc-19c57ae654c1",
         "3c8a6b62-4adf-4646-a693-ff8b84ec4fd2"
       ],
-      "description": "All of FortyGuard's docs sit in one big script. This downloads it and cuts out the seven pages these bugs are about."
+      "description": "Downloads the docs site and cuts out the seven pages these bugs are about."
     }
   ],
   "pinData": {}

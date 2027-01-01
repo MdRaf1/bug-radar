@@ -32,8 +32,8 @@ const fixed = {
   'wrong date format': [422, clear], 'missing start time': [422, clear], 'range over 31 days': [422, clear], 'route over 200 km': [400, clear],
   'date in 2020': [400, '{"error":{"code":"X","message":"before the earliest supported date (2021-01-01)"}}'],
   'unknown activity': [404, clear], 'no key': [401, clear],
-  'openapi file': [200, '{"openapi":"3.1.0"}'], 'mcp without a key': [401, '{"error":"Send your key as a bearer token"}'],
-  'mcp tools': open['mcp tools'], 'mcp balance': balance('startup', 1000000), 'quickstart example': [202, '{"data":{"activity_id":"x"}}'],
+  'openapi file': [200, '{"openapi":"3.1.0","paths":{"/v1/heatmap":{}}}'], 'mcp without a key': [401, '{"error":"Send your key as a bearer token"}'],
+  'mcp tools': open['mcp tools'], 'mcp balance': balance('startup', 1000000), 'quickstart example': [200, '{"error":false,"data":{"activity_id":"11111111-2222-4333-8444-555555555555"}}'],
 };
 const fixedPages = {
   ...pages, 'create-heatmap': '(default earliest date 2021-01-01)', limitations: pages.limitations.replace('2019', '2021'),
@@ -73,6 +73,21 @@ test('one fix out of four counts as partly fixed', () => {
   assert.equal(evidence, 'Wrong date format: 500. Missing start time: 422. Range over 31 days: 500. Route over 200 km: 500.');
 });
 
+// Each of these once came out as "Fixed".
+const closed = '{"error":"unavailable"}';
+const notProof = [
+  ['B02', 'the example gets a 200 with an error in it', { 'quickstart example': [200, '{"error":true,"message":"maintenance"}'] }],
+  ['B05', "the docs and the API both name a date, but not the same one", { 'date in 2020': [400, '{"error":true,"message":"is before the earliest supported date (2020-08-01)."}'] }],
+  ['B07', 'every request hits the same outage', { 'date in 2020': [429, closed], 'no key': [502, closed], 'unknown activity': [503, closed], 'range over 31 days': [504, closed], 'wrong date format': [429, closed] }],
+  ['B08', 'the file answers 503', { 'openapi file': [503, '{"openapi":"unavailable","error":"maintenance"}'] }],
+  ['B09', 'the 401 only says no', { 'mcp without a key': [401, '{"error":"unauthorized"}'] }],
+];
+for (const [key, why, answers] of notProof) {
+  test(`${key} isn't "Fixed" when ${why}`, () => {
+    assert.notEqual(night({ ...open, ...answers }).results[key].status, 'Fixed');
+  });
+}
+
 const refused = [401, '{"error":true,"details":{"message":"Invalid or unknown API key."}}'];
 const blank = Object.fromEntries(Object.keys(pages).map(page => [page, '']));
 const withoutKey = ['no key', 'openapi file', 'mcp without a key'];
@@ -96,7 +111,9 @@ for (const [name, [answers, docs]] of Object.entries(badNights)) {
 test('sends the Quickstart example exactly as the page writes it, and stops once it works', () => {
   const sent = night(open).requests.find(r => r.name === 'quickstart example');
   assert.deepEqual(JSON.parse(sent.body), { area: { name: 'Lower Manhattan' }, granularity: 100 });
-  assert.ok(!night(open, pages, { B02: { status: 'Fixed' } }).requests.some(r => r.name === 'quickstart example'));
+  const later = night(open, pages, { B02: { status: 'Fixed', evidence: 'It worked.' } });
+  assert.ok(!later.requests.some(r => r.name === 'quickstart example'));
+  assert.deepEqual([later.results.B02.status, later.results.B02.evidence, later.results.B02.problem], ['Fixed', 'It worked.', '']);
 });
 
 test('sends at most 12 requests a night, and only to FortyGuard', () => {

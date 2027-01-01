@@ -2,7 +2,7 @@
 
 71 people have put a FortyGuard project on GitHub since November 2026, and many of them ran into the same bugs. Bug Radar reads their reports, puts the same bugs together, and tests nine of them again every night against the live product.
 
-It's three [n8n](https://n8n.io) workflows and one web page.
+It's three [n8n](https://n8n.io) workflows, a small one that makes the tables, and one web page.
 
 ![The Bug Radar page with a made-up shop](docs/page.png)
 
@@ -19,7 +19,7 @@ It's three [n8n](https://n8n.io) workflows and one web page.
 5. Ask a stronger Gemini model which bugs are the same, and which lines aren't bugs at all.
 6. Move anything that could be a security problem to a private table. Those are never tested and never shown.
 7. Save each bug and the people who reported it.
-8. Mark a project as read, but only if every part of it got an answer.
+8. Mark a project as read, but only if every download worked and every part got an answer.
 
 **Join doubles** runs after that.
 
@@ -28,7 +28,7 @@ It's three [n8n](https://n8n.io) workflows and one web page.
 **Re-test** runs every night at 1:00.
 
 10. Download FortyGuard's docs and cut out the seven pages these bugs are about.
-11. Send 12 small requests to the live API and MCP. They cost no credits.
+11. Send up to 12 small requests to the live API and MCP. They cost no credits.
 12. Compare the answers with one fixed rule per bug: still open, partly fixed, fixed, or couldn't check. There's no AI in this step.
 13. Update the page.
 
@@ -38,7 +38,7 @@ Every bug on the page links to the report it came from. Code checks that the sen
 
 Before the first prompt was written, a separate list was made of who had reported the eight best-known bugs: 76 reports. 19 of them were used to improve the workflow. The other 57 were used once, for the final score on 1 January 2027. It found **50 of them (88%)**.
 
-A test that couldn't run never counts as fixed. The page keeps the last result and says what went wrong.
+"Fixed" needs proof, like a clear 422 or the same date in the docs and the API. An outage isn't proof. When a test can't run, the page keeps the last result and says what went wrong.
 
 The first full run gave 542 entries. Three rounds of Join doubles joined 47 of them to another one. All 47 were read one by one afterwards, and all 47 were right.
 
@@ -49,31 +49,33 @@ A person has the last word. Set a bug's status to `Hidden` in the Bugs table and
 You need n8n 3 and three keys: FortyGuard, GitHub and Google Gemini. Plan about 20 minutes.
 
 1. Import the four files from [`workflows`](workflows) into n8n.
-2. Open these steps and add your keys. n8n stores them, so they're never in the files.
+2. Open these steps and add your keys. n8n stores them, so they're never in the files. The steps sit in groups that are closed at first, so expand a group to see them.
 
    | Step | Key | Type in n8n |
    |---|---|---|
    | Ask the API | FortyGuard | Header Auth, with `api-key` in the field **Name** |
    | Ask the MCP | the same FortyGuard key | Bearer Auth |
    | Find projects, List the files, Update the page | GitHub token that may write gists | GitHub API |
-   | Every Gemini step | Google Gemini | Google Gemini(PaLM) Api |
+   | Gemini, Gemini stronger model (in Collect and in Join doubles) | Google Gemini | Google Gemini API |
 
 3. Run **Set up** once. It makes four tables and adds the nine tested bugs.
 4. Run **Collect** until nothing is left to read. 72 projects take 8 runs. With a free Gemini key, one run takes a few minutes.
 5. Run **Join doubles** three times. One round doesn't find them all.
 6. Make a [secret gist](https://gist.github.com) with one file called `bug-radar.json`. Put the gist's id into **Settings** in the Re-test workflow.
-7. Run **Re-test** once by hand, then publish it. From then on it runs every night.
+7. Run **Re-test** once by hand, then publish it. From then on it runs every night. It needs the keys and the gist's id from step 6.
 8. Open `https://mdraf1.github.io/bug-radar/?list=` with your gist's id behind it.
 
 My own runs cost $0: n8n's trial credit and a free Gemini key were enough.
 
 ## Use it for your own reports
 
-Your reports don't have to come from GitHub. Replace steps 1 and 2 with your inbox, a form or a Slack channel, and hand the text to **Clean the text**. The other steps stay as they are.
+Your reports don't have to come from GitHub. Replace steps 1 and 2 with your inbox, a form or a Slack channel. Call the last of your own steps **Clean the text** and let it return `project`, `person`, `link` and `text` for every report. Steps 3 to 7 work from there. Step 8 looks at GitHub's file lists, so it has to change too.
 
 ## Tests
 
-`npm test` takes the code steps straight out of the workflow files and runs them with made-up input. The 37 tests include nights when nothing answers, when the key has expired, and when every request times out.
+`npm test` takes the code steps straight out of the workflow files and runs them with made-up input. The 47 tests include nights when nothing answers, when the key has expired, and when every request times out.
+
+A second AI agent, on a different model, followed this page in an empty n8n without any keys and tried to break everything it could reach. It found ten bugs, and four of them could have shown a false "Fixed". All ten are repaired, and each one has a test now.
 
 ## Limits
 

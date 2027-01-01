@@ -42,6 +42,7 @@ h1 { font-size: clamp(3rem, 9vw, 5.5rem); font-weight: 800; line-height: .95; le
 .night { margin-top: 1rem; max-width: 38rem; color: var(--soft); }
 .sample { margin-top: 1.5rem; padding: .7rem 1rem; max-width: 38rem; border-left: .5rem solid var(--partly); background: #fff; }
 
+[hidden] { display: none !important; }
 .tools { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; margin-top: 2.5rem; padding-bottom: 1rem; }
 .areas { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
 .areas button { all: unset; cursor: pointer; padding: .35rem 0 .15rem; border-bottom: 3px solid transparent; }
@@ -123,7 +124,7 @@ footer p + p { margin-top: .7rem; }
   <div>
     <p>Bug Radar reads public test reports on GitHub and pulls out the bugs with AI. Every bug needs a sentence that really is in someone's report, or it's dropped. The nightly tests use fixed rules, no AI.</p>
     <p>A test that couldn't run never counts as fixed. Possible security problems aren't on this page.</p>
-    <p>Made by <a href="https://rafiautomation.systems">Md. Rafi</a> with two n8n workflows. <a href="https://github.com/MdRaf1/bug-radar">See how it works</a>. If your name is here and you want it gone, write to <a href="mailto:rafi@rafiautomation.systems">rafi@rafiautomation.systems</a>.</p>
+    <p>Made by <a href="https://rafiautomation.systems">Md. Rafi</a> with Claude and three n8n workflows. <a href="https://github.com/MdRaf1/bug-radar">See how it works</a>. If your name is here and you want it gone, write to <a href="mailto:rafi@rafiautomation.systems">rafi@rafiautomation.systems</a>.</p>
   </div>
 </footer>
 <script>

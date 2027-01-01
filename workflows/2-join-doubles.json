@@ -125,7 +125,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Turn the answer into \"this bug is the same as that one\". Nothing is deleted, so a person can undo it in the table.\nconst bugs = new Map($('Read the bugs').all().map(b => b.json).filter(b => !b.sameAs && b.status !== 'Hidden').map(b => [b.key, b]));\nconst number = key => Number(key.slice(1));\nconst used = new Set();\nconst out = [];\nfor (const { keys } of $input.first().json.output?.doubles ?? []) {\n  const group = [...new Set(keys)].filter(key => bugs.has(key) && !used.has(key)).sort((a, b) => number(a) - number(b));\n  const tested = group.filter(key => bugs.get(key).tested);\n  if (group.length < 2 || tested.length > 1) continue;\n  // The bug with a nightly test stays. If there's none, the oldest one does.\n  const keep = tested[0] ?? group[0];\n  for (const key of group) {\n    used.add(key);\n    if (key !== keep) out.push({ json: { key, sameAs: keep } });\n  }\n}\nreturn out;"
+        "jsCode": "// Turn the answer into \"this bug is the same as that one\". Nothing is deleted, so a person can undo it in the table.\nconst bugs = new Map($('Read the bugs').all().map(b => b.json).filter(b => !b.sameAs && b.status !== 'Hidden').map(b => [b.key, b]));\nconst number = key => Number(key.slice(1));\nconst used = new Set();\nconst out = [];\nconst doubles = $input.first().json.output?.doubles;\nfor (const set of Array.isArray(doubles) ? doubles : []) {\n  const group = [...new Set(Array.isArray(set?.keys) ? set.keys : [])].filter(key => bugs.has(key) && !used.has(key)).sort((a, b) => number(a) - number(b));\n  const tested = group.filter(key => bugs.get(key).tested);\n  if (group.length < 2 || tested.length > 1) continue;\n  // The bug with a nightly test stays. If there's none, the oldest one does.\n  const keep = tested[0] ?? group[0];\n  for (const key of group) {\n    used.add(key);\n    if (key !== keep) out.push({ json: { key, sameAs: keep } });\n  }\n}\nreturn out;"
       }
     },
     {
@@ -173,6 +173,22 @@
           ]
         }
       }
+    },
+    {
+      "parameters": {
+        "content": "### Undo a join\nEmpty **sameAs** in that bug's row of the Bugs table. After the next re-test it's on the page by itself again.\n\nRun this workflow three times. One round doesn't find every double.",
+        "height": 208,
+        "width": 1312,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        224,
+        816
+      ],
+      "id": "5d0c9a3e-7a41-4c56-9d0e-2b8f6c1e4a77",
+      "name": "Note: undo"
     }
   ],
   "connections": {

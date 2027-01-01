@@ -416,7 +416,7 @@
         "e9611eae-8cbf-41ce-b2bd-752800b74752",
         "e3b0363b-dc53-4a2d-b87c-49c8a647e071"
       ],
-      "description": "Nine bugs that workflow 2 can test by itself. Skips the ones that are already there."
+      "description": "Nine bugs that workflow 3 tests every night. Skips the ones that are already there."
     }
   ],
   "pinData": {}

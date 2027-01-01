@@ -28,4 +28,5 @@ test('ignores made-up numbers, hidden bugs, bugs that are already joined, and se
 test('uses each bug once, and copes with an empty answer', () => {
   assert.deepEqual(join(['B9', 'B10'], ['B10', 'B11']), [{ key: 'B10', sameAs: 'B9' }]);
   assert.deepEqual(run(FILE, 'Check the answer', [item({})], { before: { 'Read the bugs': bugs } }), []);
+  assert.deepEqual(run(FILE, 'Check the answer', [item({ output: { doubles: [null, { keys: 'B9' }, { keys: ['B9', 'B10'] }] } })], { before: { 'Read the bugs': bugs } }), [{ key: 'B10', sameAs: 'B9' }]);
 });

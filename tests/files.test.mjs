@@ -20,6 +20,10 @@ for (const file of files) {
   });
 }
 
+test('the page really hides what is marked as hidden', () => {
+  assert.match(read('docs/index.html'), /\[hidden\] \{ display: none !important; \}/);
+});
+
 test('the page only puts other people\'s words in as plain text', () => {
   assert.doesNotMatch(read('docs/index.html'), /innerHTML|insertAdjacentHTML|document\.write|outerHTML/);
 });

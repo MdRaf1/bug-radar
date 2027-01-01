@@ -9,6 +9,7 @@ export const item = json => ({ json });
 export function run(file, step, input, { before = {}, from = {} } = {}) {
   const { jsCode } = workflow(file).nodes.find(node => node.name === step).parameters;
   const $ = name => ({
+    isExecuted: name in before,
     all: () => before[name] ?? [],
     first: () => before[name][0],
     itemMatching: i => before[name][from[name]?.[i] ?? i],

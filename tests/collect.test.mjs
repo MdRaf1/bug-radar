@@ -39,6 +39,11 @@ test('cuts a long report into short parts without losing a finding', () => {
   for (let i = 0; i < 400; i++) assert.ok(all.includes(`page number ${i} of the docs`), `finding ${i} is missing`);
 });
 
+test('keeps a finding at the very end of a long report', () => {
+  const parts = clean([{ ...reports[0], text: `${'word '.repeat(2000)}\n# Finding\nThe refund button never works.` }]);
+  assert.ok(parts.some(part => part.text.includes('The refund button never works.')));
+});
+
 test('keeps a copied sentence', () => {
   const [bug] = check(reports[0], [{ title: 'x', area: 'docs', sentence: 'The docs list five tools, but my client found seven.' }]);
   assert.equal(bug.proven, true);
@@ -47,7 +52,15 @@ test('keeps a copied sentence', () => {
 test('when the AI shortened a sentence, saves what the report really says', () => {
   const [bug] = check(reports[0], [{ title: 'x', area: 'docs', sentence: "I copied the Quickstart order and got 400 UNKNOWN_SHOP, which isn't explained." }]);
   assert.equal(bug.proven, true);
-  assert.equal(bug.sentence, "I copied the Quickstart order exactly and got 400 UNKNOWN_SHOP , which isn't explained");
+  assert.equal(bug.sentence, "I copied the Quickstart order exactly and got 400 UNKNOWN_SHOP, which isn't explained");
+});
+
+test('a sentence with another amount is no proof, and signs stay with their numbers', () => {
+  const report = text => ({ ...reports[0], text });
+  const sentence = 'The invoice charged 4250 dollars.';
+  assert.equal(check(report('The invoice charged 42.50 dollars.'), [{ title: 'Invoice', sentence }])[0].proven, false);
+  assert.equal(check(report('On Monday the invoice charged 42.50 dollars to my card.'), [{ title: 'Invoice', sentence: 'On Monday the invoice charged 4250 dollars to my card.' }])[0].sentence, 'On Monday the invoice charged 42.50 dollars to my card.');
+  assert.equal(check(report('It said: `-5` degrees and **100%** humidity for `/v1/status`.'), [{ title: 'x', sentence: '5 degrees and 100 humidity for v1 status' }])[0].sentence, '-5 degrees and 100% humidity for /v1/status.');
 });
 
 test('drops a bug when its sentence is not in the report', () => {
@@ -74,6 +87,11 @@ test('ignores numbers and bugs that the AI made up', () => {
   assert.deepEqual(rows.map(r => [r.title, r.bugKey]), [['a', 'B10']]);
 });
 
+test('a number that comes back as text is still the same report', () => {
+  const rows = number(found('a', 'b'), { groups: [{ bug: 'new', title: 'x', numbers: ['1'] }, null], notABug: ['2'], security: null });
+  assert.deepEqual(rows.map(r => [r.title, r.bugKey]), [['a', 'B10']]);
+});
+
 test('one security report keeps its whole group off the public list', () => {
   const rows = number(found('a', 'b', 'c'), { groups: [{ bug: 'new', title: 'x', numbers: [1, 2] }], notABug: [], security: [2] });
   assert.deepEqual(rows.map(r => [r.title, r.security]), [['a', true], ['b', true], ['c', false]]);
@@ -87,4 +105,18 @@ test('a project only counts as read when every part got an answer', () => {
   };
   const finished = run(FILE, 'Which projects are finished?', [item({}), item({})], { before });
   assert.deepEqual(finished.map(p => p.project), ['a/done', 'd/empty']);
+});
+
+test('a project with a failed download is read again next time, unless the file is gone', () => {
+  const file = (project, isPdf) => item({ project, isPdf });
+  const before = {
+    'At most 10 at a time': ['a/ok', 'b/timeout', 'c/gone', 'd/pdf'].map(full_name => item({ full_name })),
+    'List the files': Array(4).fill(item({ tree: [] })),
+    'Pick the report files': [file('a/ok', false), file('b/timeout', false), file('d/pdf', true), file('b/timeout', false), file('c/gone', false)],
+    'Download the text': [item({ data: 'x' }), item({ data: 'x' }), item({ error: 'timeout' }), item({ error: { message: '404 - "404: Not Found"', status: 404 } })],
+    'Download the PDF': [item({ error: { message: '500 - "down"', stack: 'at axios.cjs:404:12', status: 500 } })],
+    'Clean the text': [item({ project: 'a/ok' }), item({ project: 'b/timeout' })],
+  };
+  const finished = run(FILE, 'Which projects are finished?', [item({}), item({})], { before });
+  assert.deepEqual(finished.map(p => p.project), ['a/ok', 'c/gone']);
 });
