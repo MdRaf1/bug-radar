@@ -10,7 +10,9 @@ It's three [n8n](https://n8n.io) workflows, a small one that makes the tables, a
 
 ## How it works
 
-**Collect** reads 10 projects per run.
+**Collect** reads 10 projects per run. In the pictures, a red mark means that step still needs your key.
+
+![The Collect workflow in n8n, steps 1 to 8](docs/collect.png)
 
 1. Find public FortyGuard projects on GitHub. Skip the ones it already read.
 2. Download the files that look like a report. Remove email addresses and account ids.
@@ -26,6 +28,8 @@ It's three [n8n](https://n8n.io) workflows, a small one that makes the tables, a
 9. Ask the stronger model which bugs are on the list twice under different names, and show each of those as one. Nothing is deleted.
 
 **Re-test** runs every night at 1:00.
+
+![The Re-test workflow in n8n, steps 10 to 13](docs/retest.png)
 
 10. Download FortyGuard's docs and cut out the seven pages these bugs are about.
 11. Send up to 12 small requests to the live API and MCP. They're free, except the Quickstart's example on the one day it starts to work.
