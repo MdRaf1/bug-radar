@@ -1,0 +1,423 @@
+{
+  "name": "Bug Radar 0: Set up (run once)",
+  "nodes": [
+    {
+      "id": "993d14b6-9e4d-4ba5-b0c1-fa9071d52b90",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "fd38bd55-c612-441a-b9b6-427a05271d6e",
+      "name": "Create the Bugs table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        128
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Bugs",
+        "columns": {
+          "column": [
+            {
+              "name": "key",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "area",
+              "type": "string"
+            },
+            {
+              "name": "details",
+              "type": "string"
+            },
+            {
+              "name": "tested",
+              "type": "boolean"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "evidence",
+              "type": "string"
+            },
+            {
+              "name": "checkedAt",
+              "type": "date"
+            },
+            {
+              "name": "changedAt",
+              "type": "date"
+            },
+            {
+              "name": "problem",
+              "type": "string"
+            },
+            {
+              "name": "sameAs",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "3b294ad4-2013-4805-8302-d4bb669b6548",
+      "name": "Create Who reported what",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Who reported what",
+        "columns": {
+          "column": [
+            {
+              "name": "bugKey",
+              "type": "string"
+            },
+            {
+              "name": "person",
+              "type": "string"
+            },
+            {
+              "name": "project",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "sentence",
+              "type": "string"
+            },
+            {
+              "name": "link",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "ff48dada-a28c-46f8-aa15-7be852845be0",
+      "name": "Create Projects already read",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Projects already read",
+        "columns": {
+          "column": [
+            {
+              "name": "project",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "7dc8f6ae-c56e-4823-8b99-50d91abde926",
+      "name": "Create the private security list",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        128
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Security reports (private)",
+        "columns": {
+          "column": [
+            {
+              "name": "project",
+              "type": "string"
+            },
+            {
+              "name": "person",
+              "type": "string"
+            },
+            {
+              "name": "link",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "652cd0cf-3d7b-4ecb-8a61-019fa158949a",
+      "name": "The nine tested bugs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// The bugs that workflow 2 knows how to test. Everything else comes from the reports.\nconst bugs = [\n  ['B01', 'mcp', 'The docs and the live MCP server list a different number of tools', 'The docs say nine tools. The server shows 11 or more, including credit_balance and monitoring.'],\n  ['B02', 'docs', \"The Quickstart's own example is refused\", 'The first example in the docs, a heatmap of Lower Manhattan in New York, returns 400 OUT_OF_COVERAGE.'],\n  ['B03', 'docs', \"It isn't clear whether the heat report wants Fahrenheit or Celsius\", 'The Heat Intelligence page and the MCP report tool mix °F and °C, or read a Celsius value as Fahrenheit, while the other endpoints use Celsius.'],\n  ['B04', 'api', 'Wrong input gives a 500 server error instead of a clear message', 'A bad date format, a missing start time, a range over 31 days or a route over 200 km returns HTTP 500 instead of 400 or 422.'],\n  ['B05', 'docs', 'The docs say data starts in 2019, but the API refuses dates before 2021', 'The documented earliest date is 2019-01-01. The live earliest date is 2021-01-01.'],\n  ['B06', 'account', \"The plan name and the credits don't match what the docs and emails say\", 'The email says Free plan, the account says Premium, and it has 1,000,000 one-time credits while the docs give Premium 5,000,000 a month.'],\n  ['B07', 'api', 'API errors come back in several different formats', \"The error body has a different structure for 400, 401, 404, 422 and 500, so a program can't read errors in one way.\"],\n  ['B08', 'docs', \"There's no OpenAPI file\", 'No machine-readable description of the API: no OpenAPI or Swagger file, no llms.txt.'],\n  ['B09', 'mcp', 'The MCP server answers a missing key with an empty 401', 'Without an Authorization header the response is HTTP 401 with no body, so the user gets no explanation.'],\n];\nreturn bugs.map(([key, area, title, details]) => ({ json: { key, area, title, details } }));"
+      }
+    },
+    {
+      "id": "e9611eae-8cbf-41ce-b2bd-752800b74752",
+      "name": "Only the missing ones",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        128
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bugs"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "condition": "eq",
+              "keyValue": "={{ $json.key }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e3b0363b-dc53-4a2d-b87c-49c8a647e071",
+      "name": "Add them",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        128
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bugs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "={{ $json.key }}",
+            "title": "={{ $json.title }}",
+            "area": "={{ $json.area }}",
+            "details": "={{ $json.details }}",
+            "tested": true,
+            "status": "Not tested yet"
+          },
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "area",
+              "displayName": "area",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tested",
+              "displayName": "tested",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create the Bugs table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the Bugs table": {
+      "main": [
+        [
+          {
+            "node": "Create Who reported what",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Who reported what": {
+      "main": [
+        [
+          {
+            "node": "Create Projects already read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Projects already read": {
+      "main": [
+        [
+          {
+            "node": "Create the private security list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the private security list": {
+      "main": [
+        [
+          {
+            "node": "The nine tested bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The nine tested bugs": {
+      "main": [
+        [
+          {
+            "node": "Only the missing ones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only the missing ones": {
+      "main": [
+        [
+          {
+            "node": "Add them",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Dhaka",
+    "executionOrder": "v1"
+  },
+  "nodeGroups": [
+    {
+      "id": "2f2a19f8-643b-43a4-bbd6-5d594e9a8d7a",
+      "name": "1. Create the tables",
+      "nodeIds": [
+        "fd38bd55-c612-441a-b9b6-427a05271d6e",
+        "3b294ad4-2013-4805-8302-d4bb669b6548",
+        "ff48dada-a28c-46f8-aa15-7be852845be0",
+        "7dc8f6ae-c56e-4823-8b99-50d91abde926"
+      ],
+      "description": "Four tables: the bugs, who reported them, the projects already read, and a private list for security."
+    },
+    {
+      "id": "bb7007b5-eb57-469b-802a-38ce8a994e17",
+      "name": "2. Add the tested bugs",
+      "nodeIds": [
+        "652cd0cf-3d7b-4ecb-8a61-019fa158949a",
+        "e9611eae-8cbf-41ce-b2bd-752800b74752",
+        "e3b0363b-dc53-4a2d-b87c-49c8a647e071"
+      ],
+      "description": "Nine bugs that workflow 2 can test by itself. Skips the ones that are already there."
+    }
+  ],
+  "pinData": {}
+}

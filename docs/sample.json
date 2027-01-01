@@ -1,0 +1,153 @@
+{
+ "product": "Corner Shop",
+ "updatedAt": "2027-01-02T19:00:20.000Z",
+ "since": "2026-11-01",
+ "projects": 4,
+ "people": 4,
+ "bugs": [
+  {
+   "key": "B01",
+   "title": "The docs and the live server list a different number of tools",
+   "area": "mcp",
+   "details": "The docs say five tools. The server shows seven.",
+   "tested": true,
+   "status": "Still open",
+   "evidence": "The setup page says 5 tools. The server lists 7.",
+   "problem": "",
+   "checkedAt": "2027-01-02T19:00:12.000Z",
+   "changedAt": null,
+   "people": [
+    {
+     "person": "sample-ada",
+     "project": "sample/report-ada.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-ada.md",
+     "sentence": "The docs list five tools, but my client found seven."
+    },
+    {
+     "person": "sample-ben",
+     "project": "sample/report-ben.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-ben.md",
+     "sentence": "Seven tools are live. The setup page still says five."
+    },
+    {
+     "person": "sample-cleo",
+     "project": "sample/report-cleo.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-cleo.md",
+     "sentence": "Two tools, `refund` and `watch`, aren't in the docs at all."
+    }
+   ]
+  },
+  {
+   "key": "B02",
+   "title": "The first example in the docs is refused",
+   "area": "docs",
+   "details": "The example order in the Quickstart gets a 400.",
+   "tested": true,
+   "status": "Fixed",
+   "evidence": "The shop accepted the example exactly as the page writes it.",
+   "problem": "",
+   "checkedAt": "2027-01-02T19:00:12.000Z",
+   "changedAt": "2027-01-02T19:00:12.000Z",
+   "people": [
+    {
+     "person": "sample-ada",
+     "project": "sample/report-ada.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-ada.md",
+     "sentence": "I copied the Quickstart order exactly and got 400 UNKNOWN_SHOP."
+    },
+    {
+     "person": "sample-dev",
+     "project": "sample/report-dev.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-dev.md",
+     "sentence": "The very first example doesn't work."
+    }
+   ]
+  },
+  {
+   "key": "B04",
+   "title": "The order page forgets the filter when you go back",
+   "area": "dashboard",
+   "details": "The list starts again from the top after you open one order.",
+   "tested": false,
+   "status": "Needs a person",
+   "evidence": "",
+   "problem": "",
+   "checkedAt": null,
+   "changedAt": null,
+   "people": [
+    {
+     "person": "sample-cleo",
+     "project": "sample/report-cleo.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-cleo.md",
+     "sentence": "Every time I go back from an order, my filter is gone."
+    },
+    {
+     "person": "sample-dev",
+     "project": "sample/report-dev.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-dev.md",
+     "sentence": "The filter resets when I press Back."
+    }
+   ]
+  },
+  {
+   "key": "B03",
+   "title": "Wrong input gives a 500 server error instead of a clear message",
+   "area": "api",
+   "details": "A bad date gives a 500.",
+   "tested": true,
+   "status": "Partly fixed",
+   "evidence": "Wrong date format: 422, missing size: 500.",
+   "problem": "",
+   "checkedAt": "2027-01-02T19:00:12.000Z",
+   "changedAt": null,
+   "people": [
+    {
+     "person": "sample-ben",
+     "project": "sample/report-ben.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-ben.md",
+     "sentence": "Sending the date as 31-12-2026 gives a 500 instead of a 422."
+    }
+   ]
+  },
+  {
+   "key": "B05",
+   "title": "The invoice shows no currency",
+   "area": "dashboard",
+   "details": "The total is a number without a currency sign.",
+   "tested": false,
+   "status": "Needs a person",
+   "evidence": "",
+   "problem": "",
+   "checkedAt": null,
+   "changedAt": null,
+   "people": [
+    {
+     "person": "sample-ada",
+     "project": "sample/report-ada.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-ada.md",
+     "sentence": "The invoice total says 42.50, but not in which currency."
+    }
+   ]
+  },
+  {
+   "key": "B06",
+   "title": "The refund limit isn't documented",
+   "area": "docs",
+   "details": "Refunds over 90 days old are refused, and no page says so.",
+   "tested": false,
+   "status": "Needs a person",
+   "evidence": "",
+   "problem": "",
+   "checkedAt": null,
+   "changedAt": null,
+   "people": [
+    {
+     "person": "sample-dev",
+     "project": "sample/report-dev.md",
+     "link": "https://github.com/MdRaf1/bug-radar/blob/main/samples/report-dev.md",
+     "sentence": "A refund for an old order was refused. I couldn't find the limit anywhere."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Bug Radar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath fill='%23c8371b' d='M0 0h7v7H0z'/%3E%3Cpath fill='%23e0930f' d='M8 0h7v7H8z'/%3E%3Cpath fill='%231b7fa3' d='M0 8h7v7H0z'/%3E%3Cpath fill='%238fa2a4' d='M8 8h7v7H8z'/%3E%3C/svg%3E">
+<style>
+@font-face {
+  font-family: Overpass;
+  src: url(fonts/overpass.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --ground: #eaf0ef;
+  --ink: #10262c;
+  --soft: #47616a;
+  --line: #bccbca;
+  --open: #c8371b;
+  --partly: #e0930f;
+  --fixed: #1b7fa3;
+  --waiting: #8fa2a4;
+  --open-word: #b02e14;
+  --partly-word: #855100;
+  --fixed-word: #136280;
+}
+* { box-sizing: border-box; }
+html { background: var(--ground); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 1.0625rem/1.55 Overpass, "Segoe UI", sans-serif; }
+main, header, footer { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--fixed); outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+
+header { padding-top: 3.5rem; }
+h1 { font-size: clamp(3rem, 9vw, 5.5rem); font-weight: 800; line-height: .95; letter-spacing: -.035em; }
+.lead { margin-top: 1.25rem; max-width: 38rem; font-size: 1.3rem; line-height: 1.45; text-wrap: pretty; }
+.night { margin-top: 1rem; max-width: 38rem; color: var(--soft); }
+.sample { margin-top: 1.5rem; padding: .7rem 1rem; max-width: 38rem; border-left: .5rem solid var(--partly); background: #fff; }
+
+.tools { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; margin-top: 2.5rem; padding-bottom: 1rem; }
+.areas { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
+.areas button { all: unset; cursor: pointer; padding: .35rem 0 .15rem; border-bottom: 3px solid transparent; }
+.areas button:hover { border-color: var(--line); }
+.areas button[aria-pressed="true"] { font-weight: 700; border-color: var(--ink); }
+.areas button:focus-visible { outline: 3px solid var(--fixed); outline-offset: 3px; }
+.search { margin-left: auto; }
+.search input { font: inherit; width: 15rem; max-width: 100%; padding: .45rem .7rem; border: 1px solid var(--soft); background: #fff; color: var(--ink); border-radius: 0; }
+
+section { margin-top: 2.25rem; }
+.head { display: flex; flex-wrap: wrap; gap: .4rem 2rem; align-items: baseline; justify-content: space-between; padding-bottom: .6rem; border-bottom: 2px solid var(--ink); }
+h2 { font-size: 1.5rem; font-weight: 750; letter-spacing: -.01em; line-height: 1.25; }
+.head p { color: var(--soft); }
+.key { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; color: var(--soft); }
+.key span { display: inline-flex; align-items: center; gap: .4rem; }
+
+.tile { display: inline-block; width: .875rem; height: .875rem; background: var(--waiting); }
+.open .tile, .tile.open { background: var(--open); }
+.partly .tile, .tile.partly { background: var(--partly); }
+.fixed .tile, .tile.fixed { background: var(--fixed); }
+
+.bug { border-bottom: 1px solid var(--line); }
+.bug > summary { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 11.5rem; gap: 0 1.75rem; padding: 1.1rem 0; cursor: pointer; list-style: none; }
+.bug > summary::-webkit-details-marker { display: none; }
+.bug > summary:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
+.status { font-weight: 700; padding-top: .1rem; }
+.open .status { color: var(--open-word); }
+.partly .status { color: var(--partly-word); }
+.fixed .status { color: var(--fixed-word); }
+.waiting .status { color: var(--soft); font-weight: 400; }
+h3 { font-size: 1.1875rem; font-weight: 650; line-height: 1.35; }
+.seen { margin-top: .3rem; max-width: 36rem; color: var(--soft); }
+.new { font-weight: 700; color: var(--ink); }
+.people { padding-top: .3rem; }
+.tiles { display: grid; grid-template-columns: repeat(10, .875rem); gap: .1875rem; }
+.count { margin-top: .45rem; line-height: 1.35; }
+.count::after { content: "See their reports"; display: block; color: var(--soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.bug[open] .count::after { content: "Hide their reports"; }
+
+.reports { margin: 0; padding: 0 0 1.4rem 9.25rem; list-style: none; display: grid; gap: .85rem; }
+.reports li { max-width: 44rem; }
+.reports q { display: block; quotes: none; color: var(--soft); overflow-wrap: anywhere; }
+
+.single { border-bottom: 1px solid var(--line); }
+.single > summary { cursor: pointer; padding: .8rem 0; font-size: 1.1875rem; font-weight: 650; }
+.single ul { list-style: none; margin: 0; padding: 0 0 1.5rem; columns: 2; column-gap: 3rem; }
+.single li { break-inside: avoid; padding-bottom: .9rem; line-height: 1.4; }
+.single li a { color: var(--soft); white-space: nowrap; }
+
+.none { padding: 1.25rem 0; color: var(--soft); }
+footer { margin-top: 4rem; padding-bottom: 4rem; }
+footer div { border-top: 2px solid var(--ink); padding-top: 1.25rem; max-width: 44rem; }
+footer p + p { margin-top: .7rem; }
+
+@media (max-width: 46rem) {
+  header { padding-top: 2rem; }
+  .search { margin-left: 0; width: 100%; }
+  .search input { width: 100%; }
+  .bug > summary { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .people { padding-top: .5rem; }
+  .reports { padding-left: 0; }
+  .single ul { columns: 1; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bug Radar</h1>
+  <p class="lead" id="lead">Loading the list.</p>
+  <p class="night" id="night"></p>
+  <p class="sample" id="sample" hidden>This is a made-up example: a shop that doesn't exist, with bugs nobody had. The real list only opens with its private link.</p>
+  <div class="tools" id="tools" hidden>
+    <div class="areas" id="areas" role="group" aria-label="Show bugs from"></div>
+    <label class="search"><input id="search" type="search" placeholder="Search the bugs" aria-label="Search the bugs"></label>
+  </div>
+</header>
+<main id="list"></main>
+<footer id="about" hidden>
+  <div>
+    <p>Bug Radar reads public test reports on GitHub and pulls out the bugs with AI. Every bug needs a sentence that really is in someone's report, or it's dropped. The nightly tests use fixed rules, no AI.</p>
+    <p>A test that couldn't run never counts as fixed. Possible security problems aren't on this page.</p>
+    <p>Made by <a href="https://rafiautomation.systems">Md. Rafi</a> with two n8n workflows. <a href="https://github.com/MdRaf1/bug-radar">See how it works</a>. If your name is here and you want it gone, write to <a href="mailto:rafi@rafiautomation.systems">rafi@rafiautomation.systems</a>.</p>
+  </div>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+// Every word below comes from other people's reports, so it only ever goes in as plain text.
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(child => child != null));
+  return node;
+};
+const areaNames = { dashboard: 'Dashboard', api: 'API', mcp: 'MCP', docs: 'Docs', account: 'Account' };
+const looks = { 'Still open': 'open', 'Partly fixed': 'partly', Fixed: 'fixed' };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const when = date => new Date(date).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const day = date => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+// Reports are written in Markdown. The page shows the words without the marks around them.
+const plain = text => String(text ?? '').replace(/[`*]+/g, '').replace(/^[\s|>#-]+|[\s|]+$/g, '');
+const titleOf = bug => plain(bug.title).replace(/\.+$/, '');
+const safe = link => (/^https:\/\/github\.com\//.test(link) ? link : 'https://github.com');
+const view = { area: 'all', words: '' };
+let data;
+
+const reportsOf = bug => el('ul', { className: 'reports' }, ...bug.people.map(p =>
+  el('li', {}, el('a', { href: safe(p.link), rel: 'noopener' }, p.person), el('q', {}, plain(p.sentence)))));
+
+const row = bug => {
+  const look = looks[bug.status] ?? 'waiting';
+  const changed = bug.changedAt && bug.checkedAt && day(bug.changedAt) === day(bug.checkedAt);
+  const seen = bug.tested
+    ? [changed ? el('span', { className: 'new' }, 'Changed in the last test. ') : null, bug.evidence || plain(bug.details),
+       bug.problem ? ` The last test couldn't run: ${bug.problem}` : null]
+    : [plain(bug.details)];
+  return el('details', { className: `bug ${look}` },
+    el('summary', {},
+      el('div', { className: 'status' }, bug.tested ? (looks[bug.status] ? bug.status : 'Not checked yet') : areaNames[bug.area]),
+      el('div', {}, el('h3', {}, titleOf(bug)), el('p', { className: 'seen' }, ...seen.filter(Boolean))),
+      el('div', { className: 'people' },
+        el('div', { className: 'tiles', ariaHidden: 'true' }, ...bug.people.map(() => el('span', { className: 'tile' }))),
+        el('p', { className: 'count' }, plural(bug.people.length, 'person', 'people')))),
+    reportsOf(bug));
+};
+
+const section = (title, note, bugs) => el('section', {},
+  el('div', { className: 'head' }, el('h2', {}, title), note),
+  ...(bugs.length ? bugs : [el('p', { className: 'none' }, 'Nothing here matches. Try another word or choose All.')]));
+
+function draw() {
+  const words = view.words.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = bug => {
+    const text = [bug.title, bug.details, bug.evidence, ...bug.people.map(p => `${p.person} ${p.sentence}`)].join(' ').toLowerCase();
+    return (view.area === 'all' || bug.area === view.area) && words.every(word => text.includes(word));
+  };
+  const bugs = data.bugs.filter(matches);
+  const done = bug => Number(bug.status === 'Fixed');
+  const tested = bugs.filter(b => b.tested).sort((a, b) => done(a) - done(b) || b.people.length - a.people.length);
+  const shared = bugs.filter(b => !b.tested && b.people.length > 1);
+  const single = bugs.filter(b => !b.tested && b.people.length === 1);
+  const key = el('div', { className: 'key' },
+    el('span', {}, 'One tile is one person.'),
+    ...Object.entries(looks).map(([word, name]) => el('span', {}, el('i', { className: `tile ${name}` }), word)));
+  const groups = Object.keys(areaNames).map(area => [area, single.filter(b => b.area === area)]).filter(([, list]) => list.length);
+  $('list').replaceChildren(
+    section('Tested every night', key, tested.map(row)),
+    section('Found by two people or more', el('p', {}, 'No automatic test yet.'), shared.map(row)),
+    section('Found by one person', el('p', {}, plural(single.length, 'bug', 'bugs')), groups.map(([area, list]) =>
+      el('details', { className: 'single', open: words.length > 0 },
+        el('summary', {}, `${areaNames[area]}, ${plural(list.length, 'bug', 'bugs')}`),
+        el('ul', {}, ...list.map(b => el('li', {}, `${titleOf(b)}. `, el('a', { href: safe(b.people[0].link), rel: 'noopener' }, b.people[0].person))))))));
+}
+
+function start() {
+  const tested = data.bugs.filter(b => b.tested);
+  const last = tested.map(b => b.checkedAt).filter(Boolean).sort().at(-1);
+  const changed = tested.filter(b => last && b.changedAt && day(b.changedAt) === day(last));
+  const reporters = new Set(data.bugs.flatMap(b => b.people.map(p => p.person))).size;
+  const month = new Date(`${data.since}T12:00`).toLocaleDateString('en-GB', { month: 'long' });
+  $('lead').textContent = `${data.people} people have put a ${data.product} project on GitHub since ${month}. ${reporters === data.people ? 'All' : reporters} of them wrote down bugs they found. This page puts the same bugs together and tests ${tested.length} of them again every night.`;
+  const results = Object.keys(looks).map(word => [tested.filter(b => b.status === word).length, word.toLowerCase()]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
+  $('night').textContent = last
+    ? `Last tested ${when(last)}, your time: ${results.join(', ')}. ${changed.length ? changed.map(b => `“${titleOf(b)}” is now ${b.status.toLowerCase()}.`).join(' ') : 'Nothing changed since the test before.'}`
+    : 'The first test runs tonight.';
+  const count = area => data.bugs.filter(b => area === 'all' || b.area === area).length;
+  $('areas').replaceChildren(...['all', ...Object.keys(areaNames)].map(area => {
+    const button = el('button', { type: 'button', ariaPressed: String(area === 'all') }, `${areaNames[area] ?? 'All'} ${count(area)}`);
+    button.addEventListener('click', () => {
+      view.area = area;
+      for (const other of $('areas').children) other.ariaPressed = String(other === button);
+      draw();
+    });
+    return button;
+  }));
+  $('search').addEventListener('input', event => { view.words = event.target.value; draw(); });
+  $('tools').hidden = $('about').hidden = false;
+  draw();
+}
+
+async function load() {
+  const id = new URLSearchParams(location.search).get('list');
+  if (!id) {
+    $('sample').hidden = false;
+    return (await fetch('sample.json')).json();
+  }
+  if (!/^[0-9a-f]{20,40}$/.test(id)) throw new Error('This link is incomplete. Copy the whole link and open it again.');
+  const answer = await fetch(`https://api.github.com/gists/${id}`);
+  if (answer.status === 403 || answer.status === 429) throw new Error('GitHub is limiting requests from your network. Try again in an hour.');
+  if (!answer.ok) throw new Error('The list is gone, or this link is wrong.');
+  const file = (await answer.json()).files['bug-radar.json'];
+  return file.truncated ? (await fetch(file.raw_url)).json() : JSON.parse(file.content);
+}
+
+load().then(list => { data = list; start(); }).catch(error => { $('lead').textContent = error.message; });
+</script>
+</body>
+</html>

@@ -1,0 +1,896 @@
+{
+  "name": "Bug Radar 3: Re-test every night",
+  "nodes": [
+    {
+      "id": "d7cbddda-ed19-465a-946e-bfb5506a032a",
+      "name": "Every night at 1:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 1,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6faac96f-1576-4d94-a8e0-19d84069dc5c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "gist",
+              "name": "gistId",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1e2a3488-7366-4a5f-a546-44404a9d812e",
+      "name": "Start by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9714e48a-d3bf-451d-b8b3-32951b3c2ddb",
+      "name": "Known bugs",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bugs"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "8294f371-88d2-490e-b96c-0056556a30d6",
+      "name": "Prepare the requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        640
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Write tonight's 12 requests. They cost no credits: FortyGuard either refuses them or answers them for free.\nconst API = 'https://api.fortyguard.com';\nconst MCP = 'https://tos-mcp.app.fortyguard.com/mcp';\nconst pages = Object.fromEntries($input.all().map(p => [p.json.page, p.json.text]));\nconst status = Object.fromEntries($('Known bugs').all().map(b => [b.json.key, b.json.status]));\n\nconst here = { latitude: 33.4484, longitude: -112.074, temperature: 35 };\nconst phoenix = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-112.08, 33.44], [-112.07, 33.44], [-112.07, 33.45], [-112.08, 33.45], [-112.08, 33.44]]] } }] };\nconst requests = [\n  { name: 'wrong date format', url: `${API}/v1/env_params`, body: { ...here, date_time: { start_date: '20-09-2025', start_time: '12:00', filter_type: 1 } } },\n  { name: 'missing start time', url: `${API}/v1/env_params`, body: { ...here, date_time: { start_date: '2025-09-20', filter_type: 1 } } },\n  { name: 'range over 31 days', url: `${API}/v1/heatmap`, body: { polygon_aoi: phoenix, date_time: { start_date: '2025-07-01', end_date: '2025-08-15', filter_type: 4 }, granularity: 100 } },\n  { name: 'route over 200 km', url: `${API}/v1/routing`, body: { origin: { lat: 33.4484, lon: -112.074 }, destination: { lat: 34.0522, lon: -118.2437 }, departure_time: '2025-09-20T12:00:00Z' } },\n  { name: 'date in 2020', url: `${API}/v1/heatmap`, body: { polygon_aoi: phoenix, date_time: { start_date: '2020-07-15', start_time: '14:00', filter_type: 1 }, granularity: 100 } },\n  { name: 'unknown activity', method: 'GET', url: `${API}/v1/status/00000000-0000-4000-8000-000000000001` },\n  { name: 'no key', url: `${API}/v1/env_params`, body: here, key: 'none' },\n  { name: 'openapi file', method: 'GET', url: `${API}/openapi.json`, key: 'none' },\n  { name: 'mcp without a key', url: MCP, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' }, key: 'none' },\n  { name: 'mcp tools', url: MCP, body: { jsonrpc: '2.0', id: 2, method: 'tools/list' }, key: 'mcp' },\n  { name: 'mcp balance', url: MCP, body: { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'credit_balance', arguments: {} } }, key: 'mcp' },\n];\n\n// The Quickstart's own example, copied from the page exactly as written. Once it works it costs credits, so it isn't sent again.\nconst example = pages.quickstart.match(/payload =\\s*(\\{[\\s\\S]*?\\n ?\\})/)?.[1];\nif (example && status.B02 !== 'Fixed') {\n  try {\n    requests.push({ name: 'quickstart example', url: `${API}/v1/heatmap`, body: JSON.parse(example) });\n  } catch {}\n}\nreturn requests.map(r => ({ json: { method: 'POST', key: 'api', ...r, body: JSON.stringify(r.body ?? {}) } }));"
+      }
+    },
+    {
+      "id": "1573e438-2b5b-49a8-af96-585a01a44ec3",
+      "name": "Which key does it need?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        640
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "outputKey": "API key",
+              "renameOutput": true,
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.key }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "api"
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "MCP key",
+              "renameOutput": true,
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.key }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "mcp"
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "No key",
+              "renameOutput": true,
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.key }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "none"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b05ec5d0-2d3e-4d42-8b89-b8075fa278ff",
+      "name": "Ask the API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        448
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "={{ $json.method }}",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "07296ad2-3e48-431f-a3d0-d4c746dfe227",
+      "name": "All answers",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        768,
+        640
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      }
+    },
+    {
+      "id": "c0351c72-39c0-4e3d-890c-061f66089acb",
+      "name": "Ask the MCP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        640
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "method": "={{ $json.method }}",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5c8bd8b1-e113-4cd0-9602-f01535e468d9",
+      "name": "Ask without a key",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        832
+      ],
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "dd20b724-fe32-4d15-8e02-9fd15f23b497",
+      "name": "Compare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        640
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// One small rule per bug. A rule only says \"Fixed\" when it saw proof, and it says so when it couldn't check.\nconst pages = Object.fromEntries($('Cut out the pages').all().map(p => [p.json.page, p.json.text]));\nconst answers = {};\nfor (const [i, item] of $input.all().entries()) {\n  const text = item.json.data == null ? '' : typeof item.json.data === 'string' ? item.json.data : JSON.stringify(item.json.data);\n  const line = text.match(/^data: (.*)$/m)?.[1] ?? text;\n  let json;\n  try { json = JSON.parse(line); } catch {}\n  answers[$('Prepare the requests').itemMatching(i).json.name] = { code: item.json.statusCode, text, json };\n}\nconst code = name => answers[name]?.code;\nconst number = { nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16 };\nconst unsure = why => ['?', why];\nconst list = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;\nconst noUse = (...tries) => {\n  const codes = [...new Set(tries.map(code))];\n  return unsure(codes.every(c => c === undefined) ? \"FortyGuard didn't answer.\" : `FortyGuard answered ${list(codes.map(c => String(c ?? 'nothing')))}.`);\n};\n\nconst rules = {\n  // The docs pages should agree on the number of MCP tools.\n  B01() {\n    const names = { 'mcp-quickstart': 'MCP Quickstart', 'mcp-tools': 'Available Tools', 'mcp-troubleshooting': 'Troubleshooting' };\n    const counts = Object.keys(names).map(page => {\n      const found = pages[page].match(/(?:contains|includes|exposes|lists|has)\\s+(\\d+|[a-z]+)\\s+tools/i)?.[1];\n      return { page: names[page], says: Number(found) || number[found?.toLowerCase()] };\n    });\n    if (counts.some(c => !c.says)) return unsure(`No tool count found on ${list(counts.filter(c => !c.says).map(c => c.page))}.`);\n    const most = Math.max(...counts.map(c => c.says));\n    const behind = counts.filter(c => c.says !== most);\n    const live = answers['mcp tools']?.json?.result?.tools?.length;\n    const server = live ? ` With our key, the server lists ${live}.` : '';\n    if (!behind.length) return ['Fixed', `All three pages say ${most} tools.${server}`];\n    const ahead = counts.filter(c => c.says === most);\n    return [ahead.length > 1 ? 'Partly fixed' : 'Still open', `${list(ahead.map(c => c.page))} ${ahead.length > 1 ? 'say' : 'says'} ${most} tools. ${list(behind.map(c => c.page))} ${behind.length > 1 ? 'say' : 'says'} ${list([...new Set(behind.map(c => String(c.says)))])}.${server}`];\n  },\n  // The example in the Quickstart should work.\n  B02() {\n    const a = answers['quickstart example'];\n    if (!a) return unsure(\"The Quickstart's example wasn't sent.\");\n    if (a.code >= 200 && a.code < 300) return ['Fixed', 'FortyGuard accepted the example exactly as the page writes it.'];\n    if (a.text.includes('OUT_OF_COVERAGE')) return ['Still open', `The example exactly as written got ${a.code} OUT_OF_COVERAGE.`];\n    return noUse('quickstart example');\n  },\n  // The heat report page should name one unit.\n  B03() {\n    const page = pages['heat-intelligence'];\n    const f = page.match(/degrees Fahrenheit/i);\n    const c = page.match(/Celsius temperature/i);\n    if (!f && !c) return unsure(\"The page didn't mention a unit.\");\n    if (f && c) return ['Still open', 'The page asks for \"degrees Fahrenheit\", and one line later calls it \"the supplied Celsius temperature\".'];\n    return ['Fixed', `The page only mentions ${f ? 'Fahrenheit' : 'Celsius'} now.`];\n  },\n  // Wrong input should get a clear 400 or 422.\n  B04() {\n    const tries = ['wrong date format', 'missing start time', 'range over 31 days', 'route over 200 km'];\n    const odd = tries.filter(t => ![200, 202, 400, 422, 500].includes(code(t)));\n    if (odd.length) return noUse(...odd);\n    const crashed = tries.filter(t => code(t) === 500);\n    const same = new Set(tries.map(code)).size === 1;\n    return [crashed.length === tries.length ? 'Still open' : crashed.length ? 'Partly fixed' : 'Fixed', same ? `All four wrong requests got ${code(tries[0])}: ${list(tries)}.` : tries.map(t => `${t[0].toUpperCase()}${t.slice(1)}: ${code(t)}.`).join(' ')];\n  },\n  // The docs and the API should name the same first date.\n  B05() {\n    const dates = ['create-heatmap', 'limitations'].map(page => pages[page].match(/earliest date\\s+(\\d{4}-\\d{2}-\\d{2})/i)?.[1]);\n    const a = answers['date in 2020'];\n    if (dates.some(d => !d)) return unsure(\"One of the two docs pages didn't name a first date.\");\n    const live = a?.code === 400 ? a.text.match(/supported date \\(?(\\d{4}-\\d{2}-\\d{2})/i)?.[1] : a?.code < 300 ? '2020 or earlier' : undefined;\n    if (!live) return noUse('date in 2020');\n    const right = dates.filter(d => d === live || live.startsWith('2020'));\n    return [right.length === 2 ? 'Fixed' : right.length ? 'Partly fixed' : 'Still open', `The docs say ${list([...new Set(dates)])}. The API's first date is ${live}.`];\n  },\n  // The plan's credits should match the docs.\n  B06() {\n    const balance = answers['mcp balance']?.text.replace(/\\\\+\"/g, '\"') ?? '';\n    const plan = balance.match(/\"plan_type\":\\s*\"(\\w+)\"/i)?.[1]?.toLowerCase();\n    const credits = Number(balance.match(/\"(?:total_)?available_credits\":\\s*(\\d+)/i)?.[1]);\n    const row = pages.limitations.match(/Monthly credits\\s+([\\d,]+)\\s+([\\d,]+)\\s+([\\d,]+)/);\n    const docs = row && { basic: row[1], premium: row[2], startup: row[3] }[plan];\n    if (!plan || !credits || !docs) return unsure(\"The balance or the docs' plan table couldn't be read.\");\n    const same = credits === Number(docs.replace(/,/g, ''));\n    const name = plan[0].toUpperCase() + plan.slice(1);\n    return [same ? 'Fixed' : 'Still open', `The account says ${name} with ${credits.toLocaleString('en-US')} credits. The docs give ${name} ${docs} a month.`];\n  },\n  // Errors should all have the same shape.\n  B07() {\n    const tries = ['date in 2020', 'no key', 'unknown activity', 'range over 31 days', 'wrong date format'];\n    const errors = tries.map(t => answers[t]).filter(a => a?.code >= 400 && a.json);\n    const codes = [...new Set(errors.map(a => String(a.code)))].sort();\n    if (errors.length < 4 || codes.length < 3) return unsure(`Only ${errors.length} readable errors of ${codes.length} different kinds came back.`);\n    const shapes = new Set(errors.map(a => Object.keys(a.json).sort().join()));\n    return [shapes.size === 1 ? 'Fixed' : 'Still open', `${errors.length} errors (${list(codes)}) came back in ${shapes.size} ${shapes.size === 1 ? 'shape' : 'shapes'}.`];\n  },\n  // There should be a file that describes the API for programs.\n  B08() {\n    const a = answers['openapi file'];\n    if (a?.json?.openapi || a?.json?.swagger) return ['Fixed', 'api.fortyguard.com/openapi.json is there.'];\n    return a?.code === 404 ? ['Still open', 'api.fortyguard.com/openapi.json gives 404.'] : noUse('openapi file');\n  },\n  // A missing key should come with an explanation.\n  B09() {\n    const a = answers['mcp without a key'];\n    if (a?.code !== 401) return noUse('mcp without a key');\n    return a.text.trim() ? ['Fixed', 'The 401 now explains what is missing.'] : ['Still open', 'A request without a key gets 401 and an empty page. The only hint is in a response header.'];\n  },\n};\n\nconst needKey = ['B02', 'B04', 'B05', 'B06', 'B07'];\nconst keyRefused = code('unknown activity') === 401;\nconst now = new Date().toISOString();\nreturn $('Known bugs').all().filter(b => rules[b.json.key]).map(b => {\n  const { key, status, evidence, checkedAt, changedAt } = b.json;\n  let result;\n  try { result = keyRefused && needKey.includes(key) ? unsure(\"FortyGuard didn't accept our key.\") : rules[key](); } catch (error) { result = unsure(`The test itself failed: ${error.message}`); }\n  const [verdict, seen] = result;\n  if (verdict === '?') return { json: { key, status, evidence: evidence ?? '', checkedAt: checkedAt ?? null, changedAt: changedAt ?? null, problem: seen } };\n  const changed = status !== 'Not tested yet' && status !== verdict;\n  return { json: { key, status: verdict, evidence: seen, checkedAt: now, changedAt: changed ? now : changedAt ?? null, problem: '' } };\n});"
+      }
+    },
+    {
+      "id": "77caf893-60e7-4a88-9ebf-bb18e62b7891",
+      "name": "Save tonight's results",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        640
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bugs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "condition": "eq",
+              "keyValue": "={{ $json.key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "evidence": "={{ $json.evidence }}",
+            "checkedAt": "={{ $json.checkedAt }}",
+            "changedAt": "={{ $json.changedAt }}",
+            "problem": "={{ $json.problem }}"
+          },
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evidence",
+              "displayName": "evidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "checkedAt",
+              "displayName": "checkedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "date",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "changedAt",
+              "displayName": "changedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "date",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "problem",
+              "displayName": "problem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3ea4e2fa-a712-4099-9bd6-04f7b36d03fb",
+      "name": "Read the bugs again",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        1184
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Bugs"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4ebb0c3e-24de-4309-899d-488a28f30472",
+      "name": "Who reported what",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        1184
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Who reported what"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "8485c084-a98c-482f-951e-a481623827f4",
+      "name": "Projects already read",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        1184
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Projects already read"
+        },
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "599475e7-c25e-497e-b752-b082bb0403a8",
+      "name": "Build the list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        1184
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Build the list for the page: one entry per bug, the most reported first.\n// A person has the last word: a bug whose status is set to \"Hidden\" in the table never reaches the page.\n// Before the first Collect run the tables are empty, and n8n then passes on one empty row.\nconst rows = $('Read the bugs again').all().map(b => b.json);\nconst bug = new Map(rows.map(b => [b.key, b]));\nconst reports = $('Who reported what').all().map(r => r.json).filter(r => r.bugKey && bug.get(r.bugKey)?.status !== 'Hidden');\nconst read = $('Projects already read').all().map(p => p.json.project).filter(Boolean);\nconst day = date => (date ? new Date(date).toISOString() : null);\n\n// A bug can be joined to one that was joined again later, so follow the trail to the end.\nconst shownAs = (key, steps = 9) => (bug.get(key)?.sameAs && steps ? shownAs(bug.get(key).sameAs, steps - 1) : key);\n\n// Some sentences hold the long id of an account or a job. That doesn't belong on a page.\nconst withoutIds = text => String(text ?? '').replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, '[id removed]');\n\n// Everyone who reported this bug, also under another name. Each person counts once.\nconst people = key => {\n  const once = new Map();\n  for (const r of reports) {\n    if (shownAs(r.bugKey) === key && !once.has(r.person)) once.set(r.person, { person: r.person, project: r.project, link: r.link, sentence: withoutIds(r.sentence) });\n  }\n  return [...once.values()];\n};\nconst bugs = rows.filter(b => !b.sameAs && b.status !== 'Hidden').map(b => ({\n  key: b.key,\n  title: b.title,\n  area: b.area,\n  details: b.details,\n  tested: b.tested === true,\n  status: b.status,\n  evidence: b.evidence || '',\n  problem: b.problem || '',\n  checkedAt: day(b.checkedAt),\n  changedAt: day(b.changedAt),\n  people: people(b.key),\n}));\nconst list = {\n  product: 'FortyGuard',\n  updatedAt: new Date().toISOString(),\n  since: '2026-11-01',\n  projects: read.length,\n  people: new Set(read.map(project => project.split('/')[0])).size,\n  bugs: bugs.filter(b => b.people.length).sort((a, b) => b.people.length - a.people.length || a.key.localeCompare(b.key, 'en', { numeric: true })),\n};\nreturn [{ json: { bugs: list.bugs.length, list: JSON.stringify(list) } }];"
+      }
+    },
+    {
+      "id": "2cddf98e-7cf1-408e-a7d8-b9813017bb74",
+      "name": "Update the page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        1184
+      ],
+      "parameters": {
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "method": "PATCH",
+        "url": "=https://api.github.com/gists/{{ $('Settings').first().json.gistId }}",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ files: { 'bug-radar.json': { content: $json.list } } }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "efc81c6e-6c9a-476d-bc42-89f432c998da",
+      "name": "Open the docs site",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        768,
+        96
+      ],
+      "parameters": {
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        },
+        "url": "https://docs-api.fortyguard.com/docs/quickstart"
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "executeOnce": true
+    },
+    {
+      "id": "2eef84b7-55ac-4755-bedc-19c57ae654c1",
+      "name": "Download the docs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        96
+      ],
+      "parameters": {
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 60000
+        },
+        "url": "=https://docs-api.fortyguard.com/{{ ($json.data ?? '').match(/main\\.\\w+\\.js/)?.[0] ?? '' }}"
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "3c8a6b62-4adf-4646-a693-ff8b84ec4fd2",
+      "name": "Cut out the pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        96
+      ],
+      "parameters": {
+        "jsCode": "// FortyGuard's docs site is one big script with every page inside. Cut out the seven pages we need, as plain words.\nconst script = String($input.first().json.data ?? '');\nconst tags = /^(a|b|br|code|div|em|h[1-6]|i|li|ol|p|pre|section|span|strong|table|tbody|td|th|thead|tr|ul)$/;\nconst cut = (from, to) => {\n  const start = script.indexOf(from);\n  return start < 0 ? '' : script.slice(start, script.indexOf(to, start + from.length));\n};\nconst words = code => [...code.matchAll(/\"((?:[^\"\\\\]|\\\\.)*)\"|'((?:[^'\\\\]|\\\\.)*)'/g)]\n  .map(m => (m[1] ?? m[2]).replace(/\\\\u([\\da-f]{4})|\\\\x([\\da-f]{2})|\\\\(n)|\\\\(.)/gi, (_, u, x, n, c) => (u || x ? String.fromCharCode(parseInt(u || x, 16)) : n ? '\\n' : c)))\n  .filter(word => !tags.test(word))\n  .join(' ');\nconst guides = ['quickstart', 'limitations', 'mcp-quickstart', 'mcp-tools', 'mcp-troubleshooting']\n  .map(page => ({ page, text: words(cut(`[[\"app-${page}-content\"`, '[[\"app-')) }));\nconst endpoints = ['create-heatmap', 'heat-intelligence']\n  .map(page => ({ page, text: words(cut(`{id:\"${page}\"`, '{id:\"')) }));\nreturn [...guides, ...endpoints].map(json => ({ json }));",
+        "mode": "runOnceForAllItems"
+      }
+    },
+    {
+      "id": "d05fe601-428e-4859-9d41-8262d282661e",
+      "name": "Note: start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -240
+      ],
+      "parameters": {
+        "color": 7,
+        "content": "### Runs by itself every night at 1:00\nFirst put your gist's id into **Settings**. Then press Publish.",
+        "height": 592,
+        "width": 672
+      }
+    }
+  ],
+  "connections": {
+    "Every night at 1:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Known bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start by hand": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the requests": {
+      "main": [
+        [
+          {
+            "node": "Which key does it need?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which key does it need?": {
+      "main": [
+        [
+          {
+            "node": "Ask the API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the MCP",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask without a key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the API": {
+      "main": [
+        [
+          {
+            "node": "All answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All answers": {
+      "main": [
+        [
+          {
+            "node": "Compare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the MCP": {
+      "main": [
+        [
+          {
+            "node": "All answers",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Ask without a key": {
+      "main": [
+        [
+          {
+            "node": "All answers",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Compare": {
+      "main": [
+        [
+          {
+            "node": "Save tonight's results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save tonight's results": {
+      "main": [
+        [
+          {
+            "node": "Read the bugs again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the bugs again": {
+      "main": [
+        [
+          {
+            "node": "Who reported what",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who reported what": {
+      "main": [
+        [
+          {
+            "node": "Projects already read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Projects already read": {
+      "main": [
+        [
+          {
+            "node": "Build the list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the list": {
+      "main": [
+        [
+          {
+            "node": "Update the page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Known bugs": {
+      "main": [
+        [
+          {
+            "node": "Open the docs site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open the docs site": {
+      "main": [
+        [
+          {
+            "node": "Download the docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download the docs": {
+      "main": [
+        [
+          {
+            "node": "Cut out the pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cut out the pages": {
+      "main": [
+        [
+          {
+            "node": "Prepare the requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Dhaka",
+    "executionOrder": "v1"
+  },
+  "nodeGroups": [
+    {
+      "id": "e2071fd9-f99b-4558-8eb0-77aee258cd88",
+      "name": "11. Send the requests",
+      "nodeIds": [
+        "8294f371-88d2-490e-b96c-0056556a30d6",
+        "1573e438-2b5b-49a8-af96-585a01a44ec3",
+        "b05ec5d0-2d3e-4d42-8b89-b8075fa278ff",
+        "c0351c72-39c0-4e3d-890c-061f66089acb",
+        "5c8bd8b1-e113-4cd0-9602-f01535e468d9",
+        "07296ad2-3e48-431f-a3d0-d4c746dfe227"
+      ],
+      "description": "Sends 12 small requests to the API and the MCP. FortyGuard refuses them or answers them for free, so they cost no credits."
+    },
+    {
+      "id": "e2033857-28e5-4141-b1c7-523b250b04b1",
+      "name": "12. Compare",
+      "nodeIds": [
+        "dd20b724-fe32-4d15-8e02-9fd15f23b497",
+        "77caf893-60e7-4a88-9ebf-bb18e62b7891"
+      ],
+      "description": "One fixed rule per bug, no AI: still open, partly fixed, fixed, or couldn't check tonight."
+    },
+    {
+      "id": "10dd0ca4-d095-4a96-9ba6-7e5601840922",
+      "name": "13. Update the page",
+      "nodeIds": [
+        "3ea4e2fa-a712-4099-9bd6-04f7b36d03fb",
+        "4ebb0c3e-24de-4309-899d-488a28f30472",
+        "8485c084-a98c-482f-951e-a481623827f4",
+        "599475e7-c25e-497e-b752-b082bb0403a8",
+        "2cddf98e-7cf1-408e-a7d8-b9813017bb74"
+      ],
+      "description": "Puts the bugs and the people who found them into one list and sends it to the page."
+    },
+    {
+      "id": "a8222bc0-c4a4-4fa9-9c6f-55ca3309d1cd",
+      "name": "10. Read the docs",
+      "nodeIds": [
+        "efc81c6e-6c9a-476d-bc42-89f432c998da",
+        "2eef84b7-55ac-4755-bedc-19c57ae654c1",
+        "3c8a6b62-4adf-4646-a693-ff8b84ec4fd2"
+      ],
+      "description": "All of FortyGuard's docs sit in one big script. This downloads it and cuts out the seven pages these bugs are about."
+    }
+  ],
+  "pinData": {}
+}
