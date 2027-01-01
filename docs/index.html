@@ -139,20 +139,19 @@ const areaNames = { dashboard: 'Dashboard', api: 'API', mcp: 'MCP', docs: 'Docs'
 const looks = { 'Still open': 'open', 'Partly fixed': 'partly', Fixed: 'fixed' };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const when = date => new Date(date).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const day = date => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 // Reports are written in Markdown. The page shows the words without the marks around them.
 const plain = text => String(text ?? '').replace(/[`*]+/g, '').replace(/^[\s|>#-]+|[\s|]+$/g, '');
 const titleOf = bug => plain(bug.title).replace(/\.+$/, '');
 const safe = link => (/^https:\/\/github\.com\//.test(link) ? link : 'https://github.com');
 const view = { area: 'all', words: '' };
-let data;
+let data, last;
 
 const reportsOf = bug => el('ul', { className: 'reports' }, ...bug.people.map(p =>
   el('li', {}, el('a', { href: safe(p.link), rel: 'noopener' }, p.person), el('q', {}, plain(p.sentence)))));
 
 const row = bug => {
   const look = looks[bug.status] ?? 'waiting';
-  const changed = bug.changedAt && bug.checkedAt && day(bug.changedAt) === day(bug.checkedAt);
+  const changed = last && bug.changedAt === last;
   const seen = bug.tested
     ? [changed ? el('span', { className: 'new' }, 'Changed in the last test. ') : null, bug.evidence || plain(bug.details),
        bug.problem ? ` The last test couldn't run: ${bug.problem}` : null]
@@ -197,8 +196,8 @@ function draw() {
 
 function start() {
   const tested = data.bugs.filter(b => b.tested);
-  const last = tested.map(b => b.checkedAt).filter(Boolean).sort().at(-1);
-  const changed = tested.filter(b => last && b.changedAt && day(b.changedAt) === day(last));
+  last = tested.map(b => b.checkedAt).filter(Boolean).sort().at(-1);
+  const changed = tested.filter(b => last && b.changedAt === last);
   const reporters = new Set(data.bugs.flatMap(b => b.people.map(p => p.person))).size;
   const month = new Date(`${data.since}T12:00`).toLocaleDateString('en-GB', { month: 'long' });
   $('lead').textContent = `${data.people} people have put a ${data.product} project on GitHub since ${month}. ${reporters === data.people ? 'All' : reporters} of them wrote down bugs they found. This page puts the same bugs together and tests ${tested.length} of them again every night.`;
